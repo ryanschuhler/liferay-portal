@@ -5,6 +5,7 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Organization;
 import com.liferay.one.jira.synchronizer.OrganizationSynchronizer;
 import com.liferay.one.service.OrganizationService;
 
@@ -36,6 +37,20 @@ public class ObjectActionOrganizationDeleteRestController
 
 		String externalReferenceCode = modelJSONObject.getString(
 			"externalReferenceCode");
+
+		Organization organization =
+			_organizationService.fetchOrganizationByExternalReferenceCode(
+				externalReferenceCode);
+
+		if (organization != null) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					"Unable to delete organization " + externalReferenceCode +
+						" from JSM because it still exists");
+			}
+
+			return;
+		}
 
 		if (_log.isInfoEnabled()) {
 			_log.info(

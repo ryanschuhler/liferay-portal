@@ -20,6 +20,7 @@ public class WebConfiguration implements WebMvcConfigurer {
 	public void addInterceptors(InterceptorRegistry interceptorRegistry) {
 		interceptorRegistry.addInterceptor(_externalDXPPathInterceptor);
 		interceptorRegistry.addInterceptor(_impersonationInterceptor);
+		interceptorRegistry.addInterceptor(_objectActionPathInterceptor);
 		interceptorRegistry.addInterceptor(_releaseTeamPathInterceptor);
 	}
 
@@ -28,6 +29,9 @@ public class WebConfiguration implements WebMvcConfigurer {
 
 	@Autowired
 	private ImpersonationInterceptor _impersonationInterceptor;
+
+	@Autowired
+	private ObjectActionPathInterceptor _objectActionPathInterceptor;
 
 	@Autowired
 	private ReleaseTeamPathInterceptor _releaseTeamPathInterceptor;

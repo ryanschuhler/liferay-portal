@@ -5,8 +5,10 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.one.jira.synchronizer.UserAccountSynchronizer;
 import com.liferay.one.service.SubscriptionEntryService;
+import com.liferay.one.service.UserAccountService;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -31,13 +33,32 @@ public class ObjectActionUserRestController extends OneBaseRestController {
 	public void post(@RequestBody String json) throws Exception {
 		JSONObject jsonObject = new JSONObject(json);
 
-		_subscriptionEntryService.deleteSubscriptionEntries(
-			jsonObject.getLong("classPK"));
+		long classPK = jsonObject.getLong("classPK");
 
 		JSONObject modelJSONObject = jsonObject.getJSONObject("modelUser");
 
 		String externalReferenceCode = modelJSONObject.getString(
 			"externalReferenceCode");
+
+		UserAccount userAccount = _userAccountService.fetchUserAccount(classPK);
+
+		if (userAccount == null) {
+			userAccount =
+				_userAccountService.fetchUserAccountByExternalReferenceCode(
+					externalReferenceCode);
+		}
+
+		if (userAccount != null) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					"Unable to delete user " + externalReferenceCode +
+						" from JSM because it still exists");
+			}
+
+			return;
+		}
+
+		_subscriptionEntryService.deleteSubscriptionEntries(classPK);
 
 		if (_log.isInfoEnabled()) {
 			_log.info(
@@ -53,6 +74,9 @@ public class ObjectActionUserRestController extends OneBaseRestController {
 
 	@Autowired
 	private SubscriptionEntryService _subscriptionEntryService;
+
+	@Autowired
+	private UserAccountService _userAccountService;
 
 	@Autowired
 	private UserAccountSynchronizer _userAccountSynchronizer;

@@ -31,22 +31,23 @@ public class ObjectActionPublisherAccountRequestUpdateRestController
 	public void post(@RequestBody String json) throws Exception {
 		JSONObject jsonObject = new JSONObject(json);
 
-		JSONObject modelPublisherAccountRequestJSONObject =
-			jsonObject.optJSONObject("modelPublisherAccountRequest");
+		long classPK = jsonObject.optLong("classPK");
 
-		if (modelPublisherAccountRequestJSONObject == null) {
+		JSONObject publisherAccountRequestJSONObject =
+			_publisherAccountRequestService.
+				fetchPublisherAccountRequestJSONObject(classPK);
+
+		if (publisherAccountRequestJSONObject == null) {
 			if (_log.isWarnEnabled()) {
 				_log.warn(
-					"Unable to find the PublisherAccountRequest model " +
-						"attributes for class PK " +
-							jsonObject.optLong("classPK"));
+					"Unable to find publisher account request " + classPK);
 			}
 
 			return;
 		}
 
 		if (!StringUtil.equalsIgnoreCase(
-				_getRequestStatus(modelPublisherAccountRequestJSONObject),
+				_getRequestStatus(publisherAccountRequestJSONObject),
 				"completed")) {
 
 			return;
@@ -54,13 +55,13 @@ public class ObjectActionPublisherAccountRequestUpdateRestController
 
 		_publisherAccountRequestService.
 			sendCongratulationsPublisherNotification(
-				modelPublisherAccountRequestJSONObject);
+				publisherAccountRequestJSONObject);
 	}
 
 	private String _getRequestStatus(
-		JSONObject modelPublisherAccountRequestJSONObject) {
+		JSONObject publisherAccountRequestJSONObject) {
 
-		Object requestStatusObject = modelPublisherAccountRequestJSONObject.opt(
+		Object requestStatusObject = publisherAccountRequestJSONObject.opt(
 			"requestStatus");
 
 		if (requestStatusObject instanceof JSONObject) {

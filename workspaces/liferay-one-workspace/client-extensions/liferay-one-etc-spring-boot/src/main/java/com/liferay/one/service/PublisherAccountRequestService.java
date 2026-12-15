@@ -16,6 +16,7 @@ import org.json.JSONObject;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * @author Beatriz Costa
@@ -23,11 +24,29 @@ import org.springframework.stereotype.Service;
 @Service
 public class PublisherAccountRequestService extends OneBaseService {
 
+	public JSONObject fetchPublisherAccountRequestJSONObject(
+		long publisherAccountRequestId) {
+
+		String response = fetch(
+			getAuthorization(),
+			UriComponentsBuilder.fromPath(
+				"/o/c/publisheraccountrequests/{publisherAccountRequestId}"
+			).buildAndExpand(
+				publisherAccountRequestId
+			).toUri());
+
+		if (Validator.isNull(response)) {
+			return null;
+		}
+
+		return new JSONObject(response);
+	}
+
 	public void sendCongratulationsPublisherNotification(
-			JSONObject modelPublisherAccountRequestJSONObject)
+			JSONObject publisherAccountRequestJSONObject)
 		throws Exception {
 
-		String emailAddress = modelPublisherAccountRequestJSONObject.optString(
+		String emailAddress = publisherAccountRequestJSONObject.optString(
 			"emailAddress");
 
 		if (Validator.isNull(emailAddress)) {
@@ -41,7 +60,7 @@ public class PublisherAccountRequestService extends OneBaseService {
 		}
 
 		String publisherName = _getPublisherName(
-			emailAddress, modelPublisherAccountRequestJSONObject);
+			emailAddress, publisherAccountRequestJSONObject);
 
 		JSONObject processedTemplateJSONObject =
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
@@ -66,10 +85,10 @@ public class PublisherAccountRequestService extends OneBaseService {
 	}
 
 	public void sendNewPublisherRequestNotification(
-			JSONObject modelPublisherAccountRequestJSONObject)
+			JSONObject publisherAccountRequestJSONObject)
 		throws Exception {
 
-		String emailAddress = modelPublisherAccountRequestJSONObject.optString(
+		String emailAddress = publisherAccountRequestJSONObject.optString(
 			"emailAddress");
 
 		if (Validator.isNull(emailAddress)) {
@@ -83,7 +102,7 @@ public class PublisherAccountRequestService extends OneBaseService {
 		}
 
 		String publisherName = _getPublisherName(
-			emailAddress, modelPublisherAccountRequestJSONObject);
+			emailAddress, publisherAccountRequestJSONObject);
 
 		JSONObject processedTemplateJSONObject =
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
@@ -112,12 +131,11 @@ public class PublisherAccountRequestService extends OneBaseService {
 	}
 
 	private String _getPublisherName(
-		String emailAddress,
-		JSONObject modelPublisherAccountRequestJSONObject) {
+		String emailAddress, JSONObject publisherAccountRequestJSONObject) {
 
 		String publisherName = StringBundler.concat(
-			modelPublisherAccountRequestJSONObject.optString("firstName"), " ",
-			modelPublisherAccountRequestJSONObject.optString("lastName")
+			publisherAccountRequestJSONObject.optString("firstName"), " ",
+			publisherAccountRequestJSONObject.optString("lastName")
 		).trim();
 
 		if (Validator.isNull(publisherName)) {

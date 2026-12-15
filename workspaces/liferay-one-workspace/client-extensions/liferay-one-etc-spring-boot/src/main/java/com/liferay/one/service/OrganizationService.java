@@ -8,6 +8,7 @@ package com.liferay.one.service;
 import com.liferay.headless.admin.user.client.dto.v1_0.Organization;
 import com.liferay.headless.admin.user.client.pagination.Page;
 import com.liferay.headless.admin.user.client.pagination.Pagination;
+import com.liferay.headless.admin.user.client.problem.Problem;
 import com.liferay.headless.admin.user.client.resource.v1_0.OrganizationResource;
 import com.liferay.one.constants.CustomFieldConstants;
 import com.liferay.one.util.CustomFieldUtil;
@@ -44,6 +45,28 @@ public class OrganizationService extends OneBaseService {
 
 	@CacheEvict(allEntries = true, value = "oktaGroupIds")
 	public void evictOktaGroupIds() {
+	}
+
+	public Organization fetchOrganizationByExternalReferenceCode(
+			String externalReferenceCode)
+		throws Exception {
+
+		OrganizationResource organizationResource =
+			_buildOrganizationResource();
+
+		try {
+			return organizationResource.getOrganizationByExternalReferenceCode(
+				externalReferenceCode);
+		}
+		catch (Problem.ProblemException problemException) {
+			Problem problem = problemException.getProblem();
+
+			if ((problem != null) && isNotFound(problem.getStatus())) {
+				return null;
+			}
+
+			throw problemException;
+		}
 	}
 
 	public List<Organization> getAccountOrganizations(long accountId)

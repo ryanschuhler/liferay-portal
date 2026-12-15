@@ -30,22 +30,23 @@ public class ObjectActionPublisherAccountRequestCreateRestController
 	public void post(@RequestBody String json) throws Exception {
 		JSONObject jsonObject = new JSONObject(json);
 
-		JSONObject modelPublisherAccountRequestJSONObject =
-			jsonObject.optJSONObject("modelPublisherAccountRequest");
+		long classPK = jsonObject.optLong("classPK");
 
-		if (modelPublisherAccountRequestJSONObject == null) {
+		JSONObject publisherAccountRequestJSONObject =
+			_publisherAccountRequestService.
+				fetchPublisherAccountRequestJSONObject(classPK);
+
+		if (publisherAccountRequestJSONObject == null) {
 			if (_log.isWarnEnabled()) {
 				_log.warn(
-					"Unable to find the PublisherAccountRequest model " +
-						"attributes for class PK " +
-							jsonObject.optLong("classPK"));
+					"Unable to find publisher account request " + classPK);
 			}
 
 			return;
 		}
 
 		_publisherAccountRequestService.sendNewPublisherRequestNotification(
-			modelPublisherAccountRequestJSONObject);
+			publisherAccountRequestJSONObject);
 	}
 
 	private static final Log _log = LogFactory.getLog(

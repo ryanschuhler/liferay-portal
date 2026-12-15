@@ -5,7 +5,9 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.one.jira.synchronizer.AccountSynchronizer;
+import com.liferay.one.service.AccountService;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -36,6 +38,19 @@ public class ObjectActionAccountDeleteRestController
 		String externalReferenceCode = modelJSONObject.getString(
 			"externalReferenceCode");
 
+		Account account = _accountService.fetchAccountByExternalReferenceCode(
+			externalReferenceCode);
+
+		if (account != null) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					"Unable to delete account " + externalReferenceCode +
+						" from JSM because it still exists");
+			}
+
+			return;
+		}
+
 		if (_log.isInfoEnabled()) {
 			_log.info(
 				"Account " + externalReferenceCode +
@@ -47,6 +62,9 @@ public class ObjectActionAccountDeleteRestController
 
 	private static final Log _log = LogFactory.getLog(
 		ObjectActionAccountDeleteRestController.class);
+
+	@Autowired
+	private AccountService _accountService;
 
 	@Autowired
 	private AccountSynchronizer _accountSynchronizer;
