@@ -46,6 +46,8 @@ public class CommerceOrderConstants {
 	public static final String ORDER_TYPE_EXTERNAL_REFERENCE_CODE_DSR_TRIAL =
 		"DSR_TRIAL";
 
+	public static final String ORDER_TYPE_EXTERNAL_REFERENCE_CODE_DXP = "DXP";
+
 	public static final String ORDER_TYPE_EXTERNAL_REFERENCE_CODE_LDP = "LDP";
 
 	public static final String ORDER_TYPE_EXTERNAL_REFERENCE_CODE_SALESFORCE =

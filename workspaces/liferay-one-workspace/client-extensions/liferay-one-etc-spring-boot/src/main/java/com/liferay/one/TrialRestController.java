@@ -33,6 +33,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
@@ -149,6 +151,24 @@ public class TrialRestController extends OneBaseRestController {
 		throws Exception {
 
 		_commerceOrderPermission.check(orderId, jwt);
+
+		Order order = _commerceOrderService.fetchCommerceOrder(orderId);
+
+		if (order == null) {
+			throw new IllegalArgumentException(
+				"No order exists with ID " + orderId);
+		}
+
+		Double totalAmount = order.getTotalAmount();
+
+		if (!_trialOrderTypeExternalReferenceCodes.contains(
+				order.getOrderTypeExternalReferenceCode()) ||
+			(totalAmount == null) || (totalAmount != 0)) {
+
+			throw new ResponseStatusException(
+				HttpStatus.BAD_REQUEST,
+				"Order " + orderId + " is not a trial order");
+		}
 
 		expireTrial(orderId);
 	}
@@ -856,6 +876,9 @@ public class TrialRestController extends OneBaseRestController {
 
 	private static final Log _log = LogFactory.getLog(
 		TrialRestController.class);
+
+	private static final List<String> _trialOrderTypeExternalReferenceCodes =
+		Arrays.asList("SOLUTIONS7", "SSA_SAAS");
 
 	@Autowired
 	private AdminPermission _adminPermission;

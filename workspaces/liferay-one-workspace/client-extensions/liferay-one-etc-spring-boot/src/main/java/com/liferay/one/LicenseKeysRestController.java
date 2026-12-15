@@ -18,6 +18,7 @@ import com.liferay.one.exception.ProjectNotFoundException;
 import com.liferay.one.license.LicenseKeyExporter;
 import com.liferay.one.model.ActivationKey;
 import com.liferay.one.model.Entitlement;
+import com.liferay.one.model.EntitlementDefinition;
 import com.liferay.one.model.LicenseKey;
 import com.liferay.one.model.Project;
 import com.liferay.one.model.SubscriptionEntry;
@@ -27,6 +28,7 @@ import com.liferay.one.permission.LicenseKeyPermission;
 import com.liferay.one.permission.ProjectPermission;
 import com.liferay.one.service.AccountService;
 import com.liferay.one.service.CommerceOrderService;
+import com.liferay.one.service.EntitlementDefinitionService;
 import com.liferay.one.service.EntitlementService;
 import com.liferay.one.service.LicenseKeyGenerateFormService;
 import com.liferay.one.service.LicenseKeyGenerationService;
@@ -34,6 +36,7 @@ import com.liferay.one.service.LicenseKeyService;
 import com.liferay.one.service.ProductVersionService;
 import com.liferay.one.service.ProjectService;
 import com.liferay.one.service.SubscriptionEntryService;
+import com.liferay.one.util.CommerceOrderItemUtil;
 import com.liferay.one.util.KeyedLock;
 import com.liferay.portal.ee.license.shared.LicenseConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
@@ -355,6 +358,11 @@ public class LicenseKeysRestController extends OneBaseRestController {
 				"A free key is already active for this domain");
 		}
 
+		if (!_isTypeFreeOrder(order)) {
+			throw new LicenseKeyEntitlementException(
+				"Order " + order.getId() + " grants no free key");
+		}
+
 		_completeOrder(order);
 
 		_entitlementService.generateOrderEntitlements(order.getId());
@@ -474,6 +482,46 @@ public class LicenseKeysRestController extends OneBaseRestController {
 		return licenseKeys;
 	}
 
+	private boolean _isTypeFreeOrder(Order order) throws Exception {
+		if (!Objects.equals(
+				order.getOrderTypeExternalReferenceCode(),
+				CommerceOrderConstants.
+					ORDER_TYPE_EXTERNAL_REFERENCE_CODE_DXP)) {
+
+			return false;
+		}
+
+		Double totalAmount = order.getTotalAmount();
+
+		if ((totalAmount == null) || (totalAmount != 0)) {
+			return false;
+		}
+
+		for (OrderItem orderItem : order.getOrderItems()) {
+			List<EntitlementDefinition> entitlementDefinitions =
+				_entitlementDefinitionService.getEntitlementDefinitions(
+					CommerceOrderItemUtil.getProductOptions(orderItem),
+					orderItem.getSkuExternalReferenceCode());
+
+			if (entitlementDefinitions.isEmpty()) {
+				return false;
+			}
+
+			for (EntitlementDefinition entitlementDefinition :
+					entitlementDefinitions) {
+
+				if (!Objects.equals(
+						LicenseConstants.TYPE_FREE,
+						entitlementDefinition.getLicenseKeyType())) {
+
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
 	private long[] _toDistinctLicenseKeyIds(long[] licenseKeyIds) {
 		Set<Long> distinctLicenseKeyIds = new LinkedHashSet<>();
 
@@ -509,6 +557,9 @@ public class LicenseKeysRestController extends OneBaseRestController {
 
 	@Autowired
 	private CommerceOrderService _commerceOrderService;
+
+	@Autowired
+	private EntitlementDefinitionService _entitlementDefinitionService;
 
 	@Autowired
 	private EntitlementService _entitlementService;
