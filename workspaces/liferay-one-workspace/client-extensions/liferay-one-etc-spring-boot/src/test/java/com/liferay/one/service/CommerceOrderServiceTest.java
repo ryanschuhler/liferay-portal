@@ -9,6 +9,7 @@ import com.liferay.headless.admin.address.client.dto.v1_0.Country;
 import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.headless.admin.user.client.dto.v1_0.PostalAddress;
 import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
+import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Catalog;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Currency;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductSpecification;
@@ -3377,6 +3378,108 @@ public class CommerceOrderServiceTest {
 			"accounts-receivables-intl@liferay.com",
 			"One Liferay - Invoice Order", "Test Invoice Body"
 		);
+	}
+
+	@Test
+	public void testDispatchOrderUpdateSendsInvoiceNotificationWithEscapedPlaceholders()
+		throws Exception {
+
+		Order order = _createOrder(
+			CommerceOrderConstants.ORDER_STATUS_PENDING, "OTHER",
+			CommerceOrderConstants.ORDER_PAYMENT_STATUS_PENDING);
+
+		com.liferay.headless.commerce.admin.order.client.dto.v1_0.Account
+			account =
+				new com.liferay.headless.commerce.admin.order.client.dto.v1_0.
+					Account();
+
+		account.setName("<b>Account</b> \"Name\"");
+
+		order.setAccount(account);
+
+		BillingAddress billingAddress = new BillingAddress();
+
+		billingAddress.setName("<b>Billing</b> \"Name\"");
+
+		order.setBillingAddress(billingAddress);
+
+		OrderItem orderItem = new OrderItem();
+
+		orderItem.setProductId(5L);
+
+		order.setOrderItems(new OrderItem[] {orderItem});
+
+		order.setPaymentMethod("money-order");
+
+		Product product = _createProduct("app");
+
+		Catalog catalog = new Catalog();
+
+		catalog.setName("<b>Catalog</b> \"Name\"");
+
+		product.setCatalog(catalog);
+
+		product.setName(
+			HashMapBuilder.put(
+				"en_US", "<b>Product</b> \"Name\""
+			).build());
+
+		Mockito.when(
+			_commerceProductService.fetchProduct(5L)
+		).thenReturn(
+			product
+		);
+
+		_whenFetchCommerceOrder(order);
+
+		Mockito.doNothing(
+		).when(
+			_commerceOrderService
+		).patchOrderCustomFields(
+			Mockito.anyLong(), Mockito.anyMap()
+		);
+
+		Mockito.doReturn(
+			new JSONObject(
+			).put(
+				"body", "Test Invoice Body"
+			).put(
+				"subject", "One Liferay - Invoice Order"
+			)
+		).when(
+			_notificationTemplateService
+		).getAndProcessTemplateJSONObject(
+			Mockito.eq("MARKETPLACE-INVOICE-ORDER-SUBMIT-TEMPLATE"),
+			Mockito.eq("en_US"), Mockito.anyMap()
+		);
+
+		_commerceOrderService.dispatchOrderUpdate(_ORDER_ID);
+
+		ArgumentCaptor<Map<String, String>> placeholdersArgumentCaptor =
+			ArgumentCaptor.forClass(Map.class);
+
+		Mockito.verify(
+			_notificationTemplateService
+		).getAndProcessTemplateJSONObject(
+			Mockito.eq("MARKETPLACE-INVOICE-ORDER-SUBMIT-TEMPLATE"),
+			Mockito.eq("en_US"), placeholdersArgumentCaptor.capture()
+		);
+
+		Map<String, String> placeholders =
+			placeholdersArgumentCaptor.getValue();
+
+		Assertions.assertEquals(
+			"&lt;b&gt;Account&lt;/b&gt; &#34;Name&#34;",
+			placeholders.get("ACCOUNT_NAME"));
+		Assertions.assertEquals(
+			"&lt;b&gt;Billing&lt;/b&gt; &#34;Name&#34;",
+			placeholders.get("BILLING_ADDRESS_NAME"));
+		Assertions.assertEquals(
+			"&lt;b&gt;Catalog&lt;/b&gt; &#34;Name&#34;",
+			placeholders.get("CATALOG_NAME"));
+		Assertions.assertEquals(
+			"&lt;b&gt;Product&lt;/b&gt; &#34;Name&#34;",
+			placeholders.get("PRODUCT_NAME"));
 	}
 
 	@Test

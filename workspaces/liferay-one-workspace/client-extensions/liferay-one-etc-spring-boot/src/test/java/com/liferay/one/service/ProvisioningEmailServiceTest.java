@@ -495,6 +495,46 @@ public class ProvisioningEmailServiceTest {
 	}
 
 	@Test
+	public void testSendPartnerUserUpdateEmailEscapesPlaceholders()
+		throws Exception {
+
+		Account account = _createAccount(_ACCOUNT_ID);
+
+		account.setName("<b>Account</b> \"Name\"");
+
+		UserAccount userAccount = new UserAccount();
+
+		userAccount.setEmailAddress(_EMAIL_ADDRESS);
+		userAccount.setFamilyName("<b>Doe</b>");
+		userAccount.setGivenName("<b>Jane</b>");
+
+		_provisioningEmailService.sendPartnerUserUpdateEmail(
+			account, userAccount, RoleConstants.NAME_PARTNER_MEMBER,
+			"Assigned");
+
+		ArgumentCaptor<Map<String, String>> placeholdersArgumentCaptor =
+			ArgumentCaptor.forClass(Map.class);
+
+		Mockito.verify(
+			_notificationTemplateService
+		).getAndProcessTemplateJSONObject(
+			Mockito.eq("PROVISIONING-PARTNER-USER-UPDATE"), Mockito.any(),
+			placeholdersArgumentCaptor.capture()
+		);
+
+		Map<String, String> placeholders =
+			placeholdersArgumentCaptor.getValue();
+
+		Assertions.assertEquals(
+			"&lt;b&gt;Account&lt;/b&gt; &#34;Name&#34;",
+			placeholders.get("ACCOUNT_NAME"));
+		Assertions.assertEquals(
+			"&lt;b&gt;Jane&lt;/b&gt;", placeholders.get("USER_FIRST_NAME"));
+		Assertions.assertEquals(
+			"&lt;b&gt;Doe&lt;/b&gt;", placeholders.get("USER_LAST_NAME"));
+	}
+
+	@Test
 	public void testSendPartnerUserUpdateEmailUsesGlobalRecipientTemplate()
 		throws Exception {
 
