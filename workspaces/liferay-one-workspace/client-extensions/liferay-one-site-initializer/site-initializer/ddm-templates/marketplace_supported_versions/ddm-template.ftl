@@ -48,7 +48,7 @@
 					<#assign liferayVersionValue = liferayVersion.value />
 
 					<#if liferayVersionValue?has_content>
-						${liferayVersionValue}<#if liferayVersion?has_next>,</#if>
+						${htmlUtil.escape(liferayVersionValue)}<#if liferayVersion?has_next>,</#if>
 					</#if>
 				</#list>
 			</#if>

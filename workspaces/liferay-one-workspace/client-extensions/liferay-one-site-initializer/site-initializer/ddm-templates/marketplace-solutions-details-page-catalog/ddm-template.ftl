@@ -21,5 +21,5 @@
 />
 
 <div>
-	${catalogName}
+	${htmlUtil.escape(catalogName)}
 </div>

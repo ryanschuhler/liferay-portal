@@ -77,10 +77,10 @@
 						[#assign productImage = "/o/" + productImage?keep_after("/o/") /]
 					[/#if]
 
-					<a class="app-card d-flex flex-column mb-0 one-card position-relative publisher-profile-app-card text-dark text-decoration-none" href="/p/${product.slug}" target="_self">
+					<a class="app-card d-flex flex-column mb-0 one-card position-relative publisher-profile-app-card text-dark text-decoration-none" href="/p/${htmlUtil.escapeAttribute(product.slug)}" target="_self">
 						<div class="card-image-title-container d-flex">
 							<div class="image-container mr-2 rounded">
-								<img alt="${product.name}" class="app-search-image" draggable="false" height="48" lazy="true" src="${productImage}" width="48" />
+								<img alt="${htmlUtil.escapeAttribute(product.name)}" class="app-search-image" draggable="false" height="48" lazy="true" src="${productImage}" width="48" />
 							</div>
 
 							<div class="d-flex flex-column w-100">
@@ -99,11 +99,11 @@
 								[/#if]
 
 								<div class="app-name font-weight-semi-bold mb-1">
-									${product.name}
+									${htmlUtil.escape(product.name)}
 								</div>
 
 								<div class="catalog-name font-weight-normal mt-0 text-black-50">
-									${getSpecificationValue("developer-name")}
+									${htmlUtil.escape(getSpecificationValue("developer-name"))}
 								</div>
 							</div>
 						</div>
@@ -115,7 +115,7 @@
 
 							<div class="d-flex flex-column">
 								<div class="font-weight-semi-bold mb-3 text-capitalize">
-									${getSpecificationValue("price-model")}
+									${htmlUtil.escape(getSpecificationValue("price-model"))}
 								</div>
 
 								[#if productCategories?has_content]
@@ -130,12 +130,12 @@
 									[#assign principalCategoryTitle = languageUtil.get(locale, langKey(principalCategory.title), principalCategory.title) tagName = stringUtil.shorten(htmlUtil.stripHtml(principalCategoryTitle!""), 100, "...") /]
 
 									<div class="my-1 tags-container">
-										<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${principalCategoryTitle}">
-											${tagName}
+										<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(principalCategoryTitle)}">
+											${htmlUtil.escape(tagName)}
 										</span>
 
 										[#if categoriesListSize?has_content && remainingCategoriesText?has_content]
-											<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${remainingCategoriesText?join('\n')}">
+											<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(remainingCategoriesText?join('\n'))}">
 												+ ${categoriesListSize}
 											</span>
 										[/#if]

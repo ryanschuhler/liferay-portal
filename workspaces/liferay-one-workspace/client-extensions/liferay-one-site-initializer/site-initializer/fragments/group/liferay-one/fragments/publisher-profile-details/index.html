@@ -13,10 +13,14 @@
 		[#assign
 			email = (values["email"])!""
 			location = (values["location"])!""
-			websiteURL = (values["websiteURL"])!""
+			websiteURL = ((values["websiteURL"])!"")?trim
 		/]
 	[#recover]
 	[/#attempt]
+[/#if]
+
+[#if !websiteURL?lower_case?starts_with("http://") && !websiteURL?lower_case?starts_with("https://")]
+	[#assign websiteURL = "" /]
 [/#if]
 
 <div class="publisher-profile-details">
@@ -27,7 +31,7 @@
 			<div class="align-items-center d-flex">
 				[@clay["icon"] symbol="globe" /]
 
-				<a class="ml-2" href="${websiteURL}" target="_blank">${websiteURL?replace("https://", "")?replace("http://", "")}</a>
+				<a class="ml-2" href="${htmlUtil.escapeHREF(websiteURL)}" target="_blank">${htmlUtil.escape(websiteURL?replace("https://", "")?replace("http://", ""))}</a>
 			</div>
 		</div>
 	[/#if]
@@ -39,7 +43,7 @@
 			<div class="align-items-center d-flex">
 				[@clay["icon"] symbol="envelope-closed" /]
 
-				<a class="ml-2" href="mailto:${email}">${email}</a>
+				<a class="ml-2" href="mailto:${htmlUtil.escapeAttribute(email)}">${htmlUtil.escape(email)}</a>
 			</div>
 		</div>
 	[/#if]
@@ -51,7 +55,7 @@
 			<div class="d-flex">
 				[@clay["icon"] symbol="geolocation" /]
 
-				<span class="ml-2">${location}</span>
+				<span class="ml-2">${htmlUtil.escape(location)}</span>
 			</div>
 		</div>
 	[/#if]

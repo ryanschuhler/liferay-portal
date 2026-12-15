@@ -91,11 +91,11 @@
 			</#if>
 
 			<h1 class="mb-6">
-				${catalogName}
+				${htmlUtil.escape(catalogName)}
 			</h1>
 
 			<div class="company-description-container mb-6">
-				${companyDescription}
+				${htmlUtil.escape(companyDescription)}
 			</div>
 
 			<div class="bg-white company-description-icons-container d-flex px-8 py-7<#if signedIn?string("yes", "no") == "no"> justify-content-center</#if><#if signedIn?string("yes", "no") == "yes"> justify-content-between</#if>">
@@ -108,8 +108,8 @@
 						<div class="d-flex flex-column">
 							<h2 class="m-0">Website</h2>
 
-							<a class="font-weight-bold" href="https://${companyWebsite}" target="_blank">
-								${companyWebsite}
+							<a class="font-weight-bold" href="https://${htmlUtil.escapeAttribute(companyWebsite)}" target="_blank">
+								${htmlUtil.escape(companyWebsite)}
 							</a>
 						</div>
 					</div>
@@ -125,8 +125,8 @@
 							<div class="d-flex flex-column">
 								<h2 class="m-0">Email</h2>
 
-								<a class="font-weight-bold" href="mailto:${companyEmail}" target="_blank">
-									${companyEmail}
+								<a class="font-weight-bold" href="mailto:${htmlUtil.escapeAttribute(companyEmail)}" target="_blank">
+									${htmlUtil.escape(companyEmail)}
 								</a>
 							</div>
 						</div>
@@ -141,8 +141,8 @@
 							<div class="d-flex flex-column">
 								<h2 class="m-0">Phone</h2>
 
-								<a class="font-weight-bold" href="tel:${companyPhone}" target="_blank">
-									${companyPhone}
+								<a class="font-weight-bold" href="tel:${htmlUtil.escapeAttribute(companyPhone)}" target="_blank">
+									${htmlUtil.escape(companyPhone)}
 								</a>
 							</div>
 						</div>

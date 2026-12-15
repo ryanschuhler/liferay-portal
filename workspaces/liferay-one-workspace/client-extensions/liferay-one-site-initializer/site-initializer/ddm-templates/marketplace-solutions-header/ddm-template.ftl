@@ -83,8 +83,8 @@
 		hasVideo = productSpecifications?filter(specification -> specification.specificationKey == "solution-header-video-url")
 	/>
 
-	<#if hasVideo?has_content>
-		<#assign headerVideoUrl = hasVideo[0].value />
+	<#if hasVideo?has_content && (hasVideo[0].value?trim?lower_case?starts_with("http://") || hasVideo[0].value?trim?lower_case?starts_with("https://")) && hasVideo[0].value?contains("v=")>
+		<#assign headerVideoUrl = hasVideo[0].value?trim />
 	</#if>
 </#if>
 
@@ -94,12 +94,12 @@
 			<div class="mr-5">
 				<#if headerTitle?has_content>
 					<h1 class="mb-8">
-						${headerTitle}
+						${htmlUtil.escape(headerTitle)}
 					</h1>
 				</#if>
 
 				<#if headerDescription?has_content>
-					${headerDescription}
+					${htmlUtil.escape(headerDescription)}
 				</#if>
 			</div>
 
@@ -110,12 +110,12 @@
 						youtubeVideoId = videoThumbnail?split("&")[0]
 					/>
 
-					<a href=" ${headerVideoUrl}" target="_blank">
+					<a href="${htmlUtil.escapeHREF(headerVideoUrl)}" target="_blank">
 						<div class="align-items-center d-flex justify-content-center position-relative video-preview">
 							<img
 								class="video-thumbnail"
 								aria-label="video-thumbnail"
-								src="https://img.youtube.com/vi/${youtubeVideoId}/0.jpg" />
+								src="https://img.youtube.com/vi/${htmlUtil.escapeAttribute(youtubeVideoId?url("UTF-8"))}/0.jpg" />
 
 							<div class="position-absolute video-thumbnail-play-symbol">
 								<@clay["icon"] symbol="video" />

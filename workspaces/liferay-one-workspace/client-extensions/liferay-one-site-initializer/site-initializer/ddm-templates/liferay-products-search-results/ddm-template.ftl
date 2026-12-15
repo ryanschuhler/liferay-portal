@@ -54,21 +54,21 @@
 
 					<a class="card d-flex flex-column overflow-hidden text-dark text-decoration-none" href="${cpContentHelper.getFriendlyURL(entry, themeDisplay)}">
 						<div class="align-items-center card-image-wrapper card-image-wrapper-liferay-product d-flex justify-content-center w-100">
-							<img alt="${entry.getName()}" class="card-product-image" draggable="false" loading="lazy" src="${productImage}" />
+							<img alt="${htmlUtil.escapeAttribute(entry.getName())}" class="card-product-image" draggable="false" loading="lazy" src="${productImage}" />
 						</div>
 
 						<div class="card-body d-flex flex-column">
 							<div class="d-flex flex-column">
-								<h3 class="card-title">${entry.getName()}</h3>
+								<h3 class="card-title">${htmlUtil.escape(entry.getName())}</h3>
 
 								<#if developerName?has_content>
-									<p class="card-subtitle">By ${developerName}</p>
+									<p class="card-subtitle">By ${htmlUtil.escape(developerName)}</p>
 								</#if>
 
 								<#if categories?has_content>
 									<div class="card-labels d-flex flex-wrap my-2">
 										<#list categories as category>
-											<span class="lo-product-label">${languageUtil.get(locale, langKey(category), category)}</span>
+											<span class="lo-product-label">${htmlUtil.escape(languageUtil.get(locale, langKey(category), category))}</span>
 										</#list>
 									</div>
 								</#if>
@@ -88,7 +88,7 @@
 														<path d="M2.5 7L5.5 10L11.5 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
 													</svg>
 												</span>
-												<span>${tag}</span>
+												<span>${htmlUtil.escape(tag)}</span>
 											</li>
 										</#if>
 									</#list>

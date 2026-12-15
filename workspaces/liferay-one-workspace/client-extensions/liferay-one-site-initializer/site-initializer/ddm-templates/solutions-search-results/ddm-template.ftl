@@ -76,16 +76,16 @@
 
 					<a class="app-card d-flex flex-column one-card overflow-hidden text-dark text-decoration-none" href="${cpContentHelper.getFriendlyURL(entry, themeDisplay)}">
 						<div class="align-items-center d-flex overflow-hidden solution-card-image-container">
-							<img alt="${entry.getName()}" class="solution-card-image w-100" draggable="false" loading="lazy" src="${productImage}" />
+							<img alt="${htmlUtil.escapeAttribute(entry.getName())}" class="solution-card-image w-100" draggable="false" loading="lazy" src="${productImage}" />
 						</div>
 
 						<div class="d-flex flex-column h-100 justify-content-between p-4">
 							<div class="d-flex flex-column">
 								<#if developerName?has_content>
-									<p class="catalog-name font-weight-normal m-0 text-black-50">${developerName}</p>
+									<p class="catalog-name font-weight-normal m-0 text-black-50">${htmlUtil.escape(developerName)}</p>
 								</#if>
 
-								<h3 class="app-name font-weight-semi-bold mb-1 mt-1">${entry.getName()}</h3>
+								<h3 class="app-name font-weight-semi-bold mb-1 mt-1">${htmlUtil.escape(entry.getName())}</h3>
 
 								<#if productDescription?has_content>
 									<p class="app-card-description font-weight-normal">${productDescription}</p>
@@ -95,7 +95,7 @@
 							<div class="d-flex flex-column">
 								<#if priceModel?has_content>
 									<span class="card-price mt-auto">
-										${priceModel?cap_first}
+										${htmlUtil.escape(priceModel?cap_first)}
 									</span>
 								</#if>
 
@@ -106,12 +106,12 @@
 									/>
 
 									<div class="my-1 tags-container">
-										<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${principalCategoryTitle}">
-											${tagName}
+										<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(principalCategoryTitle)}">
+											${htmlUtil.escape(tagName)}
 										</span>
 
 										<#if categoriesListSize gt 0 && remainingCategoriesText?has_content>
-											<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${remainingCategoriesText?join('\n')}">
+											<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(remainingCategoriesText?join('\n'))}">
 												+ ${categoriesListSize}
 											</span>
 										</#if>

@@ -16,7 +16,7 @@
 			<a class="text-decoration-none text-secondary" href="/marketplace/applications">Applications Catalog</a>
 		</li>
 		<li class="active breadcrumb-item">
-			${appName}
+			${htmlUtil.escape(appName)}
 		</li>
 	</ol>
 </nav>

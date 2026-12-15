@@ -102,14 +102,14 @@
 					<a class="app-card d-flex flex-column one-card p-4 text-dark text-decoration-none" href="${cpContentHelper.getFriendlyURL(entry, themeDisplay)}">
 						<div class="card-image-title-container d-flex mb-3">
 							<div class="image-container mr-3 rounded">
-								<img alt="${entry.getName()}" class="app-search-image" draggable="false" loading="lazy" src="${productImage}" />
+								<img alt="${htmlUtil.escapeAttribute(entry.getName())}" class="app-search-image" draggable="false" loading="lazy" src="${productImage}" />
 							</div>
 
 							<div class="d-flex flex-column justify-content-center w-100">
-								<h3 class="app-name font-weight-semi-bold mb-1">${entry.getName()}</h3>
+								<h3 class="app-name font-weight-semi-bold mb-1">${htmlUtil.escape(entry.getName())}</h3>
 
 								<#if developerName?has_content>
-									<p class="catalog-name font-weight-normal m-0 text-black-50">${developerName}</p>
+									<p class="catalog-name font-weight-normal m-0 text-black-50">${htmlUtil.escape(developerName)}</p>
 								</#if>
 							</div>
 						</div>
@@ -120,7 +120,7 @@
 
 						<#if priceModel?has_content>
 							<span class="card-price mt-2">
-								${getPriceModelLabel(priceModel)}
+								${htmlUtil.escape(getPriceModelLabel(priceModel))}
 							</span>
 						</#if>
 
@@ -131,12 +131,12 @@
 							/>
 
 							<div class="my-1 tags-container">
-								<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${principalCategoryTitle}">
-									${tagName}
+								<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(principalCategoryTitle)}">
+									${htmlUtil.escape(tagName)}
 								</span>
 
 								<#if categoriesListSize gt 0 && remainingCategoriesText?has_content>
-									<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${remainingCategoriesText?join('\n')}">
+									<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(remainingCategoriesText?join('\n'))}">
 										+ ${categoriesListSize}
 									</span>
 								</#if>

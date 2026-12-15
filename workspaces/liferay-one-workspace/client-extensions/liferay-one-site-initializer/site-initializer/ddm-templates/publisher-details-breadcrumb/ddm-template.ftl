@@ -14,7 +14,7 @@
 
 	<li class="breadcrumb-item active" aria-current="page">
 			<#if (ObjectField_publisherName.getData())??>
-				${ObjectField_publisherName.getData()}
+				${htmlUtil.escape(ObjectField_publisherName.getData())}
 			</#if>
 		</li>
 </ol>

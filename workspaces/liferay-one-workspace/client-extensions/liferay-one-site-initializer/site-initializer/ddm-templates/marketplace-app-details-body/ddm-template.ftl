@@ -32,7 +32,7 @@
 	storefrontVideoURLSpecifications = productSpecifications?filter(spec -> stringUtil.equals(spec.specificationKey, "app-storefront-video-url"))
 
 	licenseValue = (licenseSpecifications[0].value)!""
-	storefrontVideoURLValue = (storefrontVideoURLSpecifications[0].value)!""
+	storefrontVideoURLValue = ((storefrontVideoURLSpecifications[0].value)!"")?trim
 />
 
 <span class="marketplace-section-title">${languageUtil.get(locale, "description")}</span>
@@ -48,15 +48,15 @@
 		<span class="marketplace-section-title">${languageUtil.get(locale, "license")}</span>
 
 		<div class="marketplace-description-content mt-4">
-			${licenseValue}
+			${htmlUtil.escape(licenseValue)}
 		</div>
 	</#if>
 </div>
 
-<#if storefrontVideoURLSpecifications?has_content>
+<#if storefrontVideoURLValue?lower_case?starts_with("https://") || storefrontVideoURLValue?lower_case?starts_with("http://")>
 	<script>
 		setTimeout(function () {
-			Liferay.fire('plyr:play', { videoURL: "${storefrontVideoURLValue}" });
+			Liferay.fire('plyr:play', { videoURL: "${htmlUtil.escapeJS(storefrontVideoURLValue)}" });
 		}, 300);
 	</script>
 </#if>

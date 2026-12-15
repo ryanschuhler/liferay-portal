@@ -36,7 +36,7 @@
 		<#list categories as category>
 			<#if category.vocabulary == VOCABULARY_NAME>
 				<div class="border-radius-small px-2 py-1 solution-tag">
-					${category.name}
+					${htmlUtil.escape(category.name)}
 				</div>
 			</#if>
 		</#list>

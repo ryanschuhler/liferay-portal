@@ -33,7 +33,7 @@
 
 		<#if priceModels?has_content>
 		  	<#list priceModels as priceModel>
-				<div>${priceModel.value}</div>
+				<div>${htmlUtil.escape(priceModel.value)}</div>
 		  	</#list>
 		</#if>
 	</#if>

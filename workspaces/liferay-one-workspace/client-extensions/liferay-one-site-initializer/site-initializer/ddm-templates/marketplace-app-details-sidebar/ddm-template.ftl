@@ -53,14 +53,14 @@
 </#if>
 
 <#assign
-	appDocumentationURL = getSpecificationValue("app-documentation-url")
-	appInstallationGuideURL = getSpecificationValue("app-installation-guide-url")
-	appUsageTerms = getSpecificationValue("app-usage-terms-url")
+	appDocumentationURL = getWebURLSpecificationValue("app-documentation-url")
+	appInstallationGuideURL = getWebURLSpecificationValue("app-installation-guide-url")
+	appUsageTerms = getWebURLSpecificationValue("app-usage-terms-url")
 	cpuValue = getSpecificationValue("number-of-cpus")
 	developerName = getSpecificationValue("developer-name", catalogName)
-	publisherURL = getSpecificationValue("publisher-web-site-url")?trim?replace(" ", "")
+	publisherURL = getWebURLSpecificationValue("publisher-web-site-url")?replace(" ", "")
 	ramValue = getSpecificationValue("ram-in-gb")
-	sourceCode = getSpecificationValue("source-code-url")
+	sourceCode = getWebURLSpecificationValue("source-code-url")
 	supportEmail = getSpecificationValue("support-email-address")
 	supportPhone = getSpecificationValue("support-phone")
 	supportURL = getSpecificationValue("support-url")
@@ -70,10 +70,10 @@
 <@section title = languageUtil.get(locale, "developer")>
 	<#if (publisherDetails.friendlyUrlPath)?has_content>
 		<a href = "/c_publisherdetail/${htmlUtil.escape(publisherDetails.friendlyUrlPath)}">
-			${developerName}
+			${htmlUtil.escape(developerName)}
 		</a>
 	<#else>
-		${developerName}
+		${htmlUtil.escape(developerName)}
 	</#if>
 </@section>
 
@@ -100,13 +100,13 @@
 </@section>
 
 <@section title = languageUtil.get(locale, "version")>
-	${getSpecificationValue("latest-version", "1.0.0")}
+	${htmlUtil.escape(getSpecificationValue("latest-version", "1.0.0"))}
 </@section>
 
 <#if liferayVersions?has_content>
 	<@section title = languageUtil.get(locale, "supported-versions", "Supported Versions")>
 		<#list liferayVersions as version>
-			${version.value}<#if version?has_next>, </#if>
+			${htmlUtil.escape(version.value)}<#if version?has_next>, </#if>
 		</#list>
 	</@section>
 </#if>
@@ -128,7 +128,7 @@
 				<#if cpuNumber lt 2>
 					CPU
 				</#if>
-			</#if>, <#if ramValue?has_content>${ramValue} GB RAM</#if>
+			</#if>, <#if ramValue?has_content>${htmlUtil.escape(ramValue)} GB RAM</#if>
 		</p>
 	</@section>
 </#if>
@@ -205,7 +205,7 @@
 
 				<a
 					class="d-flex justify-content-between support-link w-100"
-					href="${sourceCode}"
+					href="${htmlUtil.escapeHREF(sourceCode)}"
 					target="_blank"
 				>
 					<span class="ml-1">
@@ -266,6 +266,20 @@
 	<#return (spec?first.value)!default />
 </#function>
 
+<#function getWebURLSpecificationValue key>
+	<#local
+		value = getSpecificationValue(key)?trim
+
+		lowerCaseValue = value?lower_case
+	/>
+
+	<#if lowerCaseValue?starts_with("http://") || lowerCaseValue?starts_with("https://")>
+		<#return value />
+	</#if>
+
+	<#return "" />
+</#function>
+
 <#macro section
 	title
 	showLine=true
@@ -283,114 +297,110 @@
 	</#if>
 </#macro>
 
-<script ${nonceAttribute}>
-	function installationDocsModalBody() {
-		return `
-			<#if appDocumentationURL?has_content>
-				<div class="d-flex flex-row align-items-center mb-3">
-					<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-						<@clay["icon"] symbol="document-code" />
-					</span>
+<template id="marketplaceAppDetailsInstallationDocs">
+	<#if appDocumentationURL?has_content>
+		<div class="d-flex flex-row align-items-center mb-3">
+			<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+				<@clay["icon"] symbol="document-code" />
+			</span>
 
-					<div class="d-flex flex-column">
-						<span class="text-black-50">${languageUtil.get(locale, "app-documentation-url", "App Documentation URL")}</span>
+			<div class="d-flex flex-column">
+				<span class="text-black-50">${languageUtil.get(locale, "app-documentation-url", "App Documentation URL")}</span>
 
-						<a class="font-weight-bold" href="${appDocumentationURL}" target="_blank">
-							${appDocumentationURL}
-						</a>
-					</div>
-				</div>
-			</#if>
-
-			<#if appInstallationGuideURL?has_content>
-				<div class="d-flex flex-row align-items-center mb-4">
-					<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-						<@clay["icon"] symbol="document" />
-					</span>
-
-					<div class="d-flex flex-column">
-						<span class="text-black-50">${languageUtil.get(locale, "app-installation-guide-url", "App Installation Guide URL")}</span>
-
-						<a class="font-weight-bold" href="${appInstallationGuideURL}" target="_blank">
-							${appInstallationGuideURL}
-						</a>
-					</div>
-				</div>
-			</#if>
-		`;
-	}
-
-	function publisherSupportModalBody() {
-		return `
-			<div class="align-items-center d-flex flex-row mb-3">
-				<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-					<#if profileImageURL?? && profileImageURL?length gt 0>
-						<img alt="Publisher Image" class="publisher-profile-image" src="${profileImageURL}" />
-					<#else>
-						<@clay["icon"] symbol="picture" />
-					</#if>
-				</span>
-
-				<div class="d-flex flex-column">
-					<h3 class="font-weight-bold mb-0">
-						${catalogName}
-					</h3>
-				</div>
+				<a class="font-weight-bold" href="${htmlUtil.escapeHREF(appDocumentationURL)}" target="_blank">
+					${htmlUtil.escape(appDocumentationURL)}
+				</a>
 			</div>
+		</div>
+	</#if>
 
-			<#if publisherURL?has_content>
-				<div class="align-items-center d-flex flex-row mb-3">
-				<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-						<@clay["icon"] symbol="globe" />
-					</span>
+	<#if appInstallationGuideURL?has_content>
+		<div class="d-flex flex-row align-items-center mb-4">
+			<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+				<@clay["icon"] symbol="document" />
+			</span>
 
-					<div class="d-flex flex-column">
-						<span class="text-black-50">${languageUtil.get(locale, "publisher-website", "Publisher Website")}</span>
+			<div class="d-flex flex-column">
+				<span class="text-black-50">${languageUtil.get(locale, "app-installation-guide-url", "App Installation Guide URL")}</span>
 
-						<a href="${publisherURL}" target="_blank" class="font-weight-bold">
-							${publisherURL}
-						</a>
-					</div>
-				</div>
+				<a class="font-weight-bold" href="${htmlUtil.escapeHREF(appInstallationGuideURL)}" target="_blank">
+					${htmlUtil.escape(appInstallationGuideURL)}
+				</a>
+			</div>
+		</div>
+	</#if>
+</template>
+
+<template id="marketplaceAppDetailsPublisherSupport">
+	<div class="align-items-center d-flex flex-row mb-3">
+		<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+			<#if profileImageURL?? && profileImageURL?length gt 0>
+				<img alt="Publisher Image" class="publisher-profile-image" src="${htmlUtil.escapeHREF(profileImageURL)}" />
+			<#else>
+				<@clay["icon"] symbol="picture" />
 			</#if>
+		</span>
 
-			<#if supportEmail?has_content>
-				<div class="align-items-center d-flex flex-row mb-3">
-					<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-						<@clay["icon"] symbol="envelope-closed" />
-					</span>
+		<div class="d-flex flex-column">
+			<h3 class="font-weight-bold mb-0">
+				${htmlUtil.escape(catalogName)}
+			</h3>
+		</div>
+	</div>
 
-					<div class="d-flex flex-column">
-						<span class="text-black-50">${languageUtil.get(locale, "support-email", "Support Email")}</span>
+	<#if publisherURL?has_content>
+		<div class="align-items-center d-flex flex-row mb-3">
+			<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+				<@clay["icon"] symbol="globe" />
+			</span>
 
-						<a class="font-weight-bold" href="mailto:${supportEmail}" target="_blank">
-							${supportEmail}
-						</a>
-					</div>
-				</div>
-			</#if>
+			<div class="d-flex flex-column">
+				<span class="text-black-50">${languageUtil.get(locale, "publisher-website", "Publisher Website")}</span>
 
-			<#if supportPhone?has_content>
-				<div class="d-flex flex-row align-items-center mb-3">
-					<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
-						<@clay["icon"] symbol="phone" />
-					</span>
+				<a class="font-weight-bold" href="${htmlUtil.escapeHREF(publisherURL)}" target="_blank">
+					${htmlUtil.escape(publisherURL)}
+				</a>
+			</div>
+		</div>
+	</#if>
 
-					<div class="d-flex flex-column">
-						<span class="text-black-50">${languageUtil.get(locale, "phone")}</span>
+	<#if supportEmail?has_content>
+		<div class="align-items-center d-flex flex-row mb-3">
+			<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+				<@clay["icon"] symbol="envelope-closed" />
+			</span>
 
-						<a class="font-weight-bold" href="tel:${supportPhone}" target="_blank">
-							${supportPhone}
-						</a>
-					</div>
-				</div>
-			</#if>
-		`;
-	}
+			<div class="d-flex flex-column">
+				<span class="text-black-50">${languageUtil.get(locale, "support-email", "Support Email")}</span>
 
+				<a class="font-weight-bold" href="mailto:${htmlUtil.escapeAttribute(supportEmail)}" target="_blank">
+					${htmlUtil.escape(supportEmail)}
+				</a>
+			</div>
+		</div>
+	</#if>
+
+	<#if supportPhone?has_content>
+		<div class="d-flex flex-row align-items-center mb-3">
+			<span class="align-items-center d-flex justify-content-center modal-icon-background mr-3">
+				<@clay["icon"] symbol="phone" />
+			</span>
+
+			<div class="d-flex flex-column">
+				<span class="text-black-50">${languageUtil.get(locale, "phone")}</span>
+
+				<a class="font-weight-bold" href="tel:${htmlUtil.escapeAttribute(supportPhone)}" target="_blank">
+					${htmlUtil.escape(supportPhone)}
+				</a>
+			</div>
+		</div>
+	</#if>
+</template>
+
+<script ${nonceAttribute}>
 	function openInstallationDocsModal() {
 		Liferay.Util.openModal({
-			bodyHTML: installationDocsModalBody(),
+			bodyHTML: document.getElementById("marketplaceAppDetailsInstallationDocs").innerHTML,
 			center: true,
 			headerHTML: "<h2>Installation Guide</h2>",
 			size: "md"
@@ -399,7 +409,7 @@
 
 	function openPublisherSupportModal() {
 		Liferay.Util.openModal({
-			bodyHTML: publisherSupportModalBody(),
+			bodyHTML: document.getElementById("marketplaceAppDetailsPublisherSupport").innerHTML,
 			center: true,
 			headerHTML: "<h2>Publisher Support Info</h2>",
 			size: "md"
