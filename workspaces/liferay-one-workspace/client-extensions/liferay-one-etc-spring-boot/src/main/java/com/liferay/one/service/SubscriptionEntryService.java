@@ -16,6 +16,7 @@ import com.liferay.one.util.LocaleUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -308,7 +309,8 @@ public class SubscriptionEntryService extends OneBaseService {
 				languageId, days, licenseKey.getCustomExpirationDateInstant(),
 				licenseKey.getProductName())
 		).put(
-			"LICENSE_KEY_LICENSE_NAME", licenseKey.getLicenseName()
+			"LICENSE_KEY_LICENSE_NAME",
+			HtmlUtil.escape(licenseKey.getLicenseName())
 		).put(
 			"LICENSE_KEY_PRODUCT_GROUP",
 			ProductGroupConstants.getProductGroup(licenseKey.getProductName())
@@ -317,7 +319,7 @@ public class SubscriptionEntryService extends OneBaseService {
 		).put(
 			"LICENSE_KEY_SIZING", licenseKey.getSizing()
 		).put(
-			"USER_FIRST_NAME", userAccount.getGivenName()
+			"USER_FIRST_NAME", HtmlUtil.escape(userAccount.getGivenName())
 		).put(
 			"YEAR",
 			Year.now(

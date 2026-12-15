@@ -31,6 +31,7 @@ import com.liferay.one.util.UserAgentUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -169,11 +170,12 @@ public class CommerceProductService extends OneBaseService {
 				"MARKETPLACE-NEW-APP-APPROVED-AND-PUBLISHED",
 				_LANGUAGE_ID_DEFAULT,
 				HashMapBuilder.put(
-					"APP_NAME", CommerceProductUtil.getName(product)
+					"APP_NAME",
+					HtmlUtil.escape(CommerceProductUtil.getName(product))
 				).put(
-					"APP_TYPE", productType
+					"APP_TYPE", HtmlUtil.escape(productType)
 				).put(
-					"CATALOG_NAME", _getCatalogName(product)
+					"CATALOG_NAME", HtmlUtil.escape(_getCatalogName(product))
 				).put(
 					"CPDEFINITION_PRODUCTID",
 					String.valueOf(product.getProductId())
@@ -723,14 +725,16 @@ public class CommerceProductService extends OneBaseService {
 					solution ? "mp-solutions/" + product.getProductId() :
 						"mp-apps/" + product.getProductId()
 				).put(
-					"APP_TYPE", productType
+					"APP_TYPE", HtmlUtil.escape(productType)
 				).put(
 					"APP_TYPE_DISPLAY",
 					Validator.isNull(productType) ? "none" : "table-cell"
 				).put(
-					"CPDEFINITION_DEVELOPER_NAME", _getCatalogName(product)
+					"CPDEFINITION_DEVELOPER_NAME",
+					HtmlUtil.escape(_getCatalogName(product))
 				).put(
-					"CPDEFINITION_NAME", CommerceProductUtil.getName(product)
+					"CPDEFINITION_NAME",
+					HtmlUtil.escape(CommerceProductUtil.getName(product))
 				).put(
 					"CPDEFINITION_PRODUCTID",
 					String.valueOf(product.getProductId())
@@ -763,14 +767,16 @@ public class CommerceProductService extends OneBaseService {
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
 				"MARKETPLACE-NEW-APP-SUBMITTED-PUBLISHER", _LANGUAGE_ID_DEFAULT,
 				HashMapBuilder.put(
-					"APP_NAME", CommerceProductUtil.getName(product)
+					"APP_NAME",
+					HtmlUtil.escape(CommerceProductUtil.getName(product))
 				).put(
 					"APP_TYPE",
-					GetterUtil.getString(
-						CommerceProductUtil.getSpecificationValue(
-							product, "type"))
+					HtmlUtil.escape(
+						GetterUtil.getString(
+							CommerceProductUtil.getSpecificationValue(
+								product, "type")))
 				).put(
-					"CATALOG_NAME", _getCatalogName(product)
+					"CATALOG_NAME", HtmlUtil.escape(_getCatalogName(product))
 				).put(
 					"CPDEFINITION_PRODUCTID",
 					String.valueOf(product.getProductId())

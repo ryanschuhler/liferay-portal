@@ -48,6 +48,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -2068,17 +2069,18 @@ public class CommerceOrderService extends OneBaseService {
 		return HashMapBuilder.put(
 			"ACCOUNT_ID", accountId
 		).put(
-			"ACCOUNT_NAME", accountName
+			"ACCOUNT_NAME", HtmlUtil.escape(accountName)
 		).put(
-			"BILLING_ADDRESS_FORMATTED", _formatBillingAddress(billingAddress)
+			"BILLING_ADDRESS_FORMATTED",
+			HtmlUtil.escape(_formatBillingAddress(billingAddress))
 		).put(
-			"BILLING_ADDRESS_NAME", billingAddressName
+			"BILLING_ADDRESS_NAME", HtmlUtil.escape(billingAddressName)
 		).put(
-			"BILLING_ADDRESS_PHONE", billingAddressPhone
+			"BILLING_ADDRESS_PHONE", HtmlUtil.escape(billingAddressPhone)
 		).put(
-			"TAX_ID", taxId
+			"TAX_ID", HtmlUtil.escape(taxId)
 		).put(
-			"VAT_NUMBER", taxId
+			"VAT_NUMBER", HtmlUtil.escape(taxId)
 		).build();
 	}
 
@@ -2308,7 +2310,8 @@ public class CommerceOrderService extends OneBaseService {
 
 		return HashMapBuilder.put(
 			"EMAIL_ADDRESS",
-			GetterUtil.getString(order.getCreatorEmailAddress())
+			HtmlUtil.escape(
+				GetterUtil.getString(order.getCreatorEmailAddress()))
 		).put(
 			"EXCHANGE_RATE", exchangeRate
 		).put(
@@ -2532,15 +2535,17 @@ public class CommerceOrderService extends OneBaseService {
 		}
 
 		return HashMapBuilder.put(
-			"CATALOG_NAME", _getCatalogName(product)
+			"CATALOG_NAME", HtmlUtil.escape(_getCatalogName(product))
 		).put(
-			"LICENSE_TYPE", _getSpecificationValue(product, "license-type")
+			"LICENSE_TYPE",
+			HtmlUtil.escape(_getSpecificationValue(product, "license-type"))
 		).put(
-			"PRODUCT_NAME", _getProductName(orderItem, product)
+			"PRODUCT_NAME", HtmlUtil.escape(_getProductName(orderItem, product))
 		).put(
 			"PRODUCT_THUMBNAIL", _getProductThumbnail(product)
 		).put(
-			"PRODUCT_TYPE", _getSpecificationValue(product, "type")
+			"PRODUCT_TYPE",
+			HtmlUtil.escape(_getSpecificationValue(product, "type"))
 		).build();
 	}
 

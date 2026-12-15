@@ -109,17 +109,20 @@ public class ProvisioningEmailService extends OneBaseService {
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
 				"PROVISIONING-PARTNER-USER-UPDATE", _DEFAULT_LANGUAGE_ID,
 				HashMapBuilder.put(
-					"ACCOUNT_NAME", account.getName()
+					"ACCOUNT_NAME", HtmlUtil.escape(account.getName())
 				).put(
 					"ACCOUNT_ROLE", accountRoleName
 				).put(
 					"ACCOUNT_ROLE_ACTION", accountRoleAction
 				).put(
-					"USER_EMAIL_ADDRESS", userAccount.getEmailAddress()
+					"USER_EMAIL_ADDRESS",
+					HtmlUtil.escape(userAccount.getEmailAddress())
 				).put(
-					"USER_FIRST_NAME", userAccount.getGivenName()
+					"USER_FIRST_NAME",
+					HtmlUtil.escape(userAccount.getGivenName())
 				).put(
-					"USER_LAST_NAME", userAccount.getFamilyName()
+					"USER_LAST_NAME",
+					HtmlUtil.escape(userAccount.getFamilyName())
 				).build());
 
 		_notificationQueueEntryService.addNotificationQueueEntry(

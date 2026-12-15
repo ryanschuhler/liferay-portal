@@ -25,6 +25,7 @@ import com.liferay.one.util.UserAgentUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.net.URI;
@@ -289,7 +290,7 @@ public class TrialRestController extends OneBaseRestController {
 				order.getCreatorEmailAddress(), "TRIAL-PROCESSING-ORDER",
 				HashMapBuilder.put(
 					"COMMERCEORDER_AUTHOR_FIRST_NAME",
-					userAccount.getGivenName()
+					HtmlUtil.escape(userAccount.getGivenName())
 				).put(
 					"COMMERCEORDER_ID", String.valueOf(orderId)
 				).build());
@@ -352,9 +353,9 @@ public class TrialRestController extends OneBaseRestController {
 				_postNotification(
 					order.getCreatorEmailAddress(), "TRIAL-COMPLETED-ORDER",
 					HashMapBuilder.put(
-						"EMAIL", order.getCreatorEmailAddress()
+						"EMAIL", HtmlUtil.escape(order.getCreatorEmailAddress())
 					).put(
-						"NAME", userAccount.getGivenName()
+						"NAME", HtmlUtil.escape(userAccount.getGivenName())
 					).put(
 						"URL", portalInstance.getVirtualHost()
 					).build());
@@ -599,7 +600,8 @@ public class TrialRestController extends OneBaseRestController {
 		_postNotification(
 			order.getCreatorEmailAddress(), "TRIAL-EXPIRING-ORDER",
 			HashMapBuilder.put(
-				"TRIAL_CREATOR_FIRST_NAME", userAccount.getGivenName()
+				"TRIAL_CREATOR_FIRST_NAME",
+				HtmlUtil.escape(userAccount.getGivenName())
 			).put(
 				"TRIAL_END_DATE",
 				ZonedDateTime.parse(

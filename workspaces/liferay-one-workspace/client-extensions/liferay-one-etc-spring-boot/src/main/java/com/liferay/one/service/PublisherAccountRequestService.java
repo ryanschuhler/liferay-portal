@@ -7,6 +7,7 @@ package com.liferay.one.service;
 
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.Validator;
 
 import org.apache.commons.logging.Log;
@@ -40,8 +41,9 @@ public class PublisherAccountRequestService extends OneBaseService {
 			return;
 		}
 
-		String publisherName = _getPublisherName(
-			emailAddress, modelPublisherAccountRequestJSONObject);
+		String publisherName = HtmlUtil.escape(
+			_getPublisherName(
+				emailAddress, modelPublisherAccountRequestJSONObject));
 
 		JSONObject processedTemplateJSONObject =
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
@@ -82,8 +84,9 @@ public class PublisherAccountRequestService extends OneBaseService {
 			return;
 		}
 
-		String publisherName = _getPublisherName(
-			emailAddress, modelPublisherAccountRequestJSONObject);
+		String publisherName = HtmlUtil.escape(
+			_getPublisherName(
+				emailAddress, modelPublisherAccountRequestJSONObject));
 
 		JSONObject processedTemplateJSONObject =
 			_notificationTemplateService.getAndProcessTemplateJSONObject(
