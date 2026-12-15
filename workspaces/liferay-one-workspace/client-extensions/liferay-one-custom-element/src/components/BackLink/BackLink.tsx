@@ -6,6 +6,7 @@
 import ClayIcon from '@clayui/icon';
 import {ReactNode} from 'react';
 import {Link} from 'react-router';
+import {getRouterPath} from '~/utils/getRouterPath';
 
 type BackLinkProps = {
 	children: ReactNode;
@@ -14,7 +15,10 @@ type BackLinkProps = {
 
 export default function BackLink({children, path = '..'}: BackLinkProps) {
 	return (
-		<Link className="align-items-center d-flex text-dark" to={path}>
+		<Link
+			className="align-items-center d-flex text-dark"
+			to={getRouterPath(path, '..')}
+		>
 			<ClayIcon
 				aria-label="arrow left"
 				className="mr-2"

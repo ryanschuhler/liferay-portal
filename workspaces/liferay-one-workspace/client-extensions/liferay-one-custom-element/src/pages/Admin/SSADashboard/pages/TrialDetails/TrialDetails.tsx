@@ -15,6 +15,7 @@ import i18n from '~/i18n';
 import useSSAActions from '~/pages/Admin/SSADashboard/hooks/useSSAActions';
 import DeliveryOrderModel from '~/services/models/DeliveryOrderModel';
 import {MarketplaceDeliveryProduct} from '~/services/models/MarketplaceDeliveryProduct';
+import {getRouterPath} from '~/utils/getRouterPath';
 import {safeJSONParse} from '~/utils/safeJSONParse';
 
 import OrderDetailsHeader from './OrderDetailsHeader/OrderDetailsHeader';
@@ -87,7 +88,7 @@ export default function TrialDetails() {
 	const placedOrder = data?.placedOrder as PlacedOrder;
 
 	const [params] = useSearchParams();
-	const parentPath = params.get('from') ?? '/';
+	const parentPath = getRouterPath(params.get('from'), '/');
 
 	const productModel = useMemo(
 		() => new MarketplaceDeliveryProduct(product || {}),
