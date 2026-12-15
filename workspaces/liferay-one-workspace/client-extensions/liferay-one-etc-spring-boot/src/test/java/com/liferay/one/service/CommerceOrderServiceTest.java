@@ -1054,6 +1054,32 @@ public class CommerceOrderServiceTest {
 	}
 
 	@Test
+	public void testCompleteSettledOrderSkipsAIHubTokenOrderWithOpportunityOfAnotherOrder()
+		throws Exception {
+
+		Order order = _createAIHubTokenOrder();
+
+		_setAIHubOrderFields(
+			order,
+			"{\"aiHubQuotaBlockSize\": 5000000, \"salesforceOpportunityId\": " +
+				"\"006OTHER\", \"salesforceProjectId\": \"a1tTEST\"}");
+
+		_whenFetchCommerceOrder(order);
+
+		Assertions.assertThrows(
+			IllegalArgumentException.class,
+			() -> _commerceOrderService.completeSettledOrder(_ORDER_ID));
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).patchOrderExternalReferenceCode(
+			ArgumentMatchers.anyLong(), ArgumentMatchers.anyString()
+		);
+
+		_verifyNeverCompleted();
+	}
+
+	@Test
 	public void testCompleteSettledOrderSkipsAIHubTokenOrderWithoutAIHubEnvironment()
 		throws Exception {
 
@@ -1502,6 +1528,8 @@ public class CommerceOrderServiceTest {
 			)
 		);
 
+		_whenFetchProject(_ACCOUNT_ID);
+
 		_whenPostSalesforceOpportunity(lineItemsJSONArray, "006TEST");
 
 		Mockito.doThrow(
@@ -1551,6 +1579,7 @@ public class CommerceOrderServiceTest {
 					"\"800TEST\", \"salesforceProjectId\": \"a1tTEST\"}",
 				CommerceOrderConstants.ORDER_STATUS_PENDING));
 
+		_whenFetchContract(_ACCOUNT_ID, 123, "a1tTEST");
 		_whenFetchProject(_ACCOUNT_ID);
 
 		_whenPostSalesforceOpportunity("006TEST");
@@ -1587,7 +1616,32 @@ public class CommerceOrderServiceTest {
 	}
 
 	@Test
-	public void testCreateAIHubOpportunityKeepsOpportunityWhenProjectFails()
+	public void testCreateAIHubOpportunityKeepsOrderPendingOnFailure()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceProjectId\": \"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
+
+		_whenPostSalesforceOpportunity(null);
+
+		Assertions.assertThrows(
+			IllegalStateException.class,
+			() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).updateOrder(
+			ArgumentMatchers.any(), ArgumentMatchers.anyLong(),
+			ArgumentMatchers.anyInt()
+		);
+	}
+
+	@Test
+	public void testCreateAIHubOpportunityKeepsOrderPendingWhenProjectFails()
 		throws Exception {
 
 		_whenFetchCommerceOrder(
@@ -1603,56 +1657,11 @@ public class CommerceOrderServiceTest {
 			"a1tTEST"
 		);
 
-		_whenPostSalesforceOpportunity("006TEST");
-
-		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
-
-		ArgumentCaptor<Map<String, Object>> mapArgumentCaptor =
-			ArgumentCaptor.forClass(Map.class);
-
-		Mockito.verify(
-			_commerceOrderService
-		).updateOrder(
-			mapArgumentCaptor.capture(), ArgumentMatchers.eq(_ORDER_ID),
-			ArgumentMatchers.eq(CommerceOrderConstants.ORDER_STATUS_PROCESSING)
-		);
-
-		Map<String, Object> customFields = mapArgumentCaptor.getValue();
-
-		Assertions.assertFalse(customFields.containsKey("projectName"));
-
-		String orderMetadata = (String)customFields.get("order-metadata");
-
-		Assertions.assertTrue(orderMetadata.contains("006TEST"));
-	}
-
-	@Test
-	public void testCreateAIHubOpportunityKeepsOrderPendingOnFailure()
-		throws Exception {
-
-		_whenFetchCommerceOrder(
-			_createAIHubOrder(
-				"{\"salesforceProjectId\": \"a1tTEST\"}",
-				CommerceOrderConstants.ORDER_STATUS_PENDING));
-
-		_whenPostSalesforceOpportunity(null);
-
 		Assertions.assertThrows(
-			IllegalStateException.class,
+			Exception.class,
 			() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
 
-		Mockito.verify(
-			_commerceOrderService, Mockito.never()
-		).updateOrder(
-			ArgumentMatchers.any(), ArgumentMatchers.anyLong(),
-			ArgumentMatchers.anyInt()
-		);
-
-		Mockito.verify(
-			_commerceOrderService, Mockito.never()
-		).patchOrderCustomFields(
-			ArgumentMatchers.anyLong(), ArgumentMatchers.any()
-		);
+		_verifyNeverUpdatedAIHubOrder();
 	}
 
 	@Test
@@ -1680,6 +1689,8 @@ public class CommerceOrderServiceTest {
 					"salesforceProjectId", "a1tTEST"
 				).toString(),
 				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
 
 		_whenPostSalesforceOpportunity("006TEST");
 
@@ -1753,6 +1764,133 @@ public class CommerceOrderServiceTest {
 	}
 
 	@Test
+	public void testCreateAIHubOpportunityRejectsContractOfAnotherAccount()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"contractEntityId\": 123, \"salesforceProjectId\": " +
+					"\"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchContract(456, 123, "a1tTEST");
+		_whenFetchProject(_ACCOUNT_ID);
+
+		IllegalArgumentException illegalArgumentException =
+			Assertions.assertThrows(
+				IllegalArgumentException.class,
+				() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		Assertions.assertEquals(
+			"Contract 123 does not belong to the account of order 1000",
+			illegalArgumentException.getMessage());
+
+		_verifyNeverUpdatedAIHubOrder();
+	}
+
+	@Test
+	public void testCreateAIHubOpportunityRejectsContractOfAnotherProject()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"contractEntityId\": 123, \"salesforceProjectId\": " +
+					"\"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchContract(_ACCOUNT_ID, 123, "a1tOTHER");
+		_whenFetchProject(_ACCOUNT_ID);
+
+		Assertions.assertThrows(
+			IllegalArgumentException.class,
+			() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		_verifyNeverUpdatedAIHubOrder();
+	}
+
+	@Test
+	public void testCreateAIHubOpportunityRejectsMissingContract()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"contractEntityId\": 123, \"salesforceProjectId\": " +
+					"\"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
+
+		Assertions.assertThrows(
+			IllegalArgumentException.class,
+			() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		_verifyNeverUpdatedAIHubOrder();
+	}
+
+	@Test
+	public void testCreateAIHubOpportunityRejectsOpportunityOfAnotherOrder()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"salesforceOpportunityId\": \"006OTHER\", " +
+					"\"salesforceProjectId\": \"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
+
+		IllegalArgumentException illegalArgumentException =
+			Assertions.assertThrows(
+				IllegalArgumentException.class,
+				() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		Assertions.assertEquals(
+			"Opportunity 006OTHER does not match the external reference code " +
+				"of order 1000",
+			illegalArgumentException.getMessage());
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).patchOrderExternalReferenceCode(
+			ArgumentMatchers.anyLong(), ArgumentMatchers.anyString()
+		);
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).updateOrder(
+			ArgumentMatchers.any(), ArgumentMatchers.anyLong(),
+			ArgumentMatchers.anyInt()
+		);
+
+		_verifyNeverPostedOpportunity();
+	}
+
+	@Test
+	public void testCreateAIHubOpportunityRejectsProjectOfAnotherAccount()
+		throws Exception {
+
+		_whenFetchCommerceOrder(
+			_createAIHubOrder(
+				"{\"contractEntityId\": 123, \"salesforceProjectId\": " +
+					"\"a1tTEST\"}",
+				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchContract(_ACCOUNT_ID, 123, "a1tTEST");
+		_whenFetchProject(456);
+
+		IllegalArgumentException illegalArgumentException =
+			Assertions.assertThrows(
+				IllegalArgumentException.class,
+				() -> _commerceOrderService.createAIHubOpportunity(_ORDER_ID));
+
+		Assertions.assertEquals(
+			"Project a1tTEST does not belong to the account of order 1000",
+			illegalArgumentException.getMessage());
+
+		_verifyNeverUpdatedAIHubOrder();
+	}
+
+	@Test
 	public void testCreateAIHubOpportunityRejectsUnsupportedOrderType()
 		throws Exception {
 
@@ -1775,6 +1913,8 @@ public class CommerceOrderServiceTest {
 				"{\"aiHubAccountEntryId\": 9999, \"salesforceProjectId\": " +
 					"\"a1tTEST\"}",
 				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
 
 		_whenPostSalesforceOpportunity("006TEST");
 
@@ -1799,52 +1939,11 @@ public class CommerceOrderServiceTest {
 	}
 
 	@Test
-	public void testCreateAIHubOpportunityRepairsExternalReferenceCode()
-		throws Exception {
-
-		_whenFetchCommerceOrder(
-			_createAIHubOrder(
-				"{\"salesforceOpportunityId\": \"006TEST\", " +
-					"\"salesforceProjectId\": \"a1tTEST\"}",
-				CommerceOrderConstants.ORDER_STATUS_PROCESSING));
-
-		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
-
-		Mockito.verify(
-			_commerceOrderService
-		).patchOrderExternalReferenceCode(
-			_ORDER_ID, "006TEST"
-		);
-
-		Mockito.verify(
-			_commerceOrderItemService, Mockito.never()
-		).patchOrderItems(
-			ArgumentMatchers.any(), ArgumentMatchers.any()
-		);
-
-		_verifyNeverPostedOpportunity();
-	}
-
-	@Test
 	public void testCreateAIHubOpportunitySkipsOpenCart() throws Exception {
 		_whenFetchCommerceOrder(
 			_createAIHubOrder(
 				"{\"salesforceProjectId\": \"a1tTEST\"}",
 				CommerceOrderConstants.ORDER_STATUS_OPEN));
-
-		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
-
-		_verifyNeverPostedOpportunity();
-	}
-
-	@Test
-	public void testCreateAIHubOpportunitySkipsOrderWithOpportunity()
-		throws Exception {
-
-		_whenFetchCommerceOrder(
-			_createAIHubOrder(
-				"{\"salesforceOpportunityId\": \"006TEST\"}",
-				CommerceOrderConstants.ORDER_STATUS_PENDING));
 
 		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
 
@@ -1928,6 +2027,8 @@ public class CommerceOrderServiceTest {
 			)
 		);
 
+		_whenFetchProject(_ACCOUNT_ID);
+
 		_whenPostSalesforceOpportunity(lineItemsJSONArray, "006TEST");
 
 		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
@@ -1969,6 +2070,8 @@ public class CommerceOrderServiceTest {
 			)
 		);
 
+		_whenFetchProject(_ACCOUNT_ID);
+
 		_whenPostSalesforceOpportunity(lineItemsJSONArray, "006TEST");
 
 		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
@@ -2006,6 +2109,8 @@ public class CommerceOrderServiceTest {
 			)
 		);
 
+		_whenFetchProject(_ACCOUNT_ID);
+
 		_whenPostSalesforceOpportunity(lineItemsJSONArray, "006TEST");
 
 		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
@@ -2029,6 +2134,8 @@ public class CommerceOrderServiceTest {
 			new OrderItem[] {_createOrderItem(null, 1L, "SKU-PLAN")});
 
 		_whenFetchCommerceOrder(order);
+
+		_whenFetchProject(_ACCOUNT_ID);
 
 		_whenPostSalesforceOpportunity("006TEST");
 
@@ -2078,6 +2185,8 @@ public class CommerceOrderServiceTest {
 			)
 		);
 
+		_whenFetchProject(_ACCOUNT_ID);
+
 		_whenPostSalesforceOpportunity(lineItemsJSONArray, "006TEST");
 
 		_commerceOrderService.createAIHubOpportunity(_ORDER_ID);
@@ -2117,6 +2226,8 @@ public class CommerceOrderServiceTest {
 				"{\"aiHubForm\": {\"aiHubRegion\": \"BR\"}, " +
 					"\"salesforceProjectId\": \"a1tTEST\"}",
 				CommerceOrderConstants.ORDER_STATUS_PENDING));
+
+		_whenFetchProject(_ACCOUNT_ID);
 
 		_whenPostSalesforceOpportunity("006TEST");
 
@@ -6166,6 +6277,23 @@ public class CommerceOrderServiceTest {
 		);
 	}
 
+	private void _verifyNeverUpdatedAIHubOrder() throws Exception {
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).patchOrderCustomFields(
+			ArgumentMatchers.anyLong(), ArgumentMatchers.any()
+		);
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).updateOrder(
+			ArgumentMatchers.any(), ArgumentMatchers.anyLong(),
+			ArgumentMatchers.anyInt()
+		);
+
+		_verifyNeverPostedOpportunity();
+	}
+
 	private void _verifyPatchedProjectName(String projectName)
 		throws Exception {
 
@@ -6390,6 +6518,27 @@ public class CommerceOrderServiceTest {
 			_commerceOrderService
 		).fetchCommerceOrder(
 			_ORDER_ID
+		);
+	}
+
+	private void _whenFetchContract(
+			long accountEntryId, long contractId,
+			String projectExternalReferenceCode)
+		throws Exception {
+
+		Mockito.doReturn(
+			new Contract(
+				new JSONObject(
+				).put(
+					"r_accountEntryToContract_accountEntryId", accountEntryId
+				).put(
+					"r_projectToContract_c_projectERC",
+					projectExternalReferenceCode
+				))
+		).when(
+			_contractService
+		).fetchContract(
+			contractId
 		);
 	}
 
