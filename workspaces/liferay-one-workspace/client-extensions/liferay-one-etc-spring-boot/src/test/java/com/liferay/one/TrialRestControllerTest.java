@@ -47,6 +47,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * @author Ryan Schuhler
@@ -371,11 +372,13 @@ public class TrialRestControllerTest {
 	public void testPostExpireCompletesOrderThenTearsDownTrial()
 		throws Exception {
 
-		_mockOrder(
+		Order order = _mockOrder(
 			HashMapBuilder.put(
 				"trial-virtual-host", _VIRTUAL_HOST
 			).build(),
 			CommerceOrderConstants.ORDER_STATUS_IN_PROGRESS, "SOLUTIONS7");
+
+		order.setTotalAmount(0.0);
 
 		_mockPortalInstancesPage(
 			1, List.of(_createPortalInstance(_VIRTUAL_HOST)));
@@ -402,6 +405,30 @@ public class TrialRestControllerTest {
 		).deletePortalInstance(
 			_VIRTUAL_HOST
 		);
+	}
+
+	@Test
+	public void testPostExpireRefusesATrialOrderWithATotal() throws Exception {
+		Order order = _mockOrder(
+			new HashMap<>(), CommerceOrderConstants.ORDER_STATUS_IN_PROGRESS,
+			"SOLUTIONS7");
+
+		order.setTotalAmount(100.0);
+
+		_assertPostExpireRefused();
+	}
+
+	@Test
+	public void testPostExpireRefusesAnOrderOfAnotherOrderType()
+		throws Exception {
+
+		Order order = _mockOrder(
+			new HashMap<>(), CommerceOrderConstants.ORDER_STATUS_PENDING,
+			"DXP");
+
+		order.setTotalAmount(0.0);
+
+		_assertPostExpireRefused();
 	}
 
 	@Test
@@ -808,6 +835,24 @@ public class TrialRestControllerTest {
 		);
 	}
 
+	private void _assertPostExpireRefused() throws Exception {
+		ResponseStatusException responseStatusException =
+			Assertions.assertThrows(
+				ResponseStatusException.class,
+				() -> _trialRestController.postExpire(_jwt, _ORDER_ID));
+
+		Assertions.assertEquals(
+			HttpStatus.BAD_REQUEST, responseStatusException.getStatusCode());
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).completeOrder(
+			Mockito.anyLong(), Mockito.anyInt()
+		);
+
+		Mockito.verifyNoInteractions(_consoleService, _portalInstanceResource);
+	}
+
 	private PortalInstance _createPortalInstance(String virtualHost) {
 		PortalInstance portalInstance = new PortalInstance();
 
@@ -846,7 +891,7 @@ public class TrialRestControllerTest {
 			new HashMap<>(), orderStatus, orderTypeExternalReferenceCode);
 	}
 
-	private void _mockOrder(
+	private Order _mockOrder(
 			Map<String, String> customFields, int orderStatus,
 			String orderTypeExternalReferenceCode)
 		throws Exception {
@@ -865,6 +910,8 @@ public class TrialRestControllerTest {
 		).thenReturn(
 			order
 		);
+
+		return order;
 	}
 
 	private void _mockPortalInstancesPage(

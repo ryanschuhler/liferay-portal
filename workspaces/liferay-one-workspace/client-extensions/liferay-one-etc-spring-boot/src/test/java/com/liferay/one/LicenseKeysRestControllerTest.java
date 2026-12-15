@@ -18,6 +18,7 @@ import com.liferay.one.exception.ProjectNotFoundException;
 import com.liferay.one.license.LicenseKeyExporter;
 import com.liferay.one.model.ActivationKey;
 import com.liferay.one.model.Entitlement;
+import com.liferay.one.model.EntitlementDefinition;
 import com.liferay.one.model.LicenseKey;
 import com.liferay.one.model.Project;
 import com.liferay.one.model.SubscriptionEntry;
@@ -27,6 +28,7 @@ import com.liferay.one.permission.LicenseKeyPermission;
 import com.liferay.one.permission.ProjectPermission;
 import com.liferay.one.service.AccountService;
 import com.liferay.one.service.CommerceOrderService;
+import com.liferay.one.service.EntitlementDefinitionService;
 import com.liferay.one.service.EntitlementService;
 import com.liferay.one.service.LicenseKeyGenerationService;
 import com.liferay.one.service.LicenseKeyService;
@@ -1019,6 +1021,63 @@ public class LicenseKeysRestControllerTest {
 	}
 
 	@Test
+	public void testPostLicenseKeysTypeFreeRefusesAnOrderOfAnotherOrderType()
+		throws Exception {
+
+		LicenseKeysRestController licenseKeysRestController =
+			_createController();
+
+		Order order = _stubTypeFreeOrder(_toFreeEntitlement());
+
+		Mockito.when(
+			order.getOrderTypeExternalReferenceCode()
+		).thenReturn(
+			"SOLUTIONS7"
+		);
+
+		_assertTypeFreeOrderRefused(licenseKeysRestController);
+	}
+
+	@Test
+	public void testPostLicenseKeysTypeFreeRefusesAnOrderWithAPaidEntitlementDefinition()
+		throws Exception {
+
+		LicenseKeysRestController licenseKeysRestController =
+			_createController();
+
+		_stubTypeFreeOrder(_toFreeEntitlement());
+
+		Mockito.when(
+			_entitlementDefinitionService.getEntitlementDefinitions(
+				Collections.emptyMap(), _SKU_ERC)
+		).thenReturn(
+			Arrays.asList(
+				_toEntitlementDefinition("free"),
+				_toEntitlementDefinition("production"))
+		);
+
+		_assertTypeFreeOrderRefused(licenseKeysRestController);
+	}
+
+	@Test
+	public void testPostLicenseKeysTypeFreeRefusesAnOrderWithATotal()
+		throws Exception {
+
+		LicenseKeysRestController licenseKeysRestController =
+			_createController();
+
+		Order order = _stubTypeFreeOrder(_toFreeEntitlement());
+
+		Mockito.when(
+			order.getTotalAmount()
+		).thenReturn(
+			100.0
+		);
+
+		_assertTypeFreeOrderRefused(licenseKeysRestController);
+	}
+
+	@Test
 	public void testPostLicenseKeysTypeFreeRefusesAnOrderWithoutAFreeEntitlement()
 		throws Exception {
 
@@ -1339,6 +1398,37 @@ public class LicenseKeysRestControllerTest {
 		);
 	}
 
+	private void _assertTypeFreeOrderRefused(
+			LicenseKeysRestController licenseKeysRestController)
+		throws Exception {
+
+		LicenseKeyEntitlementException licenseKeyEntitlementException =
+			Assertions.assertThrows(
+				LicenseKeyEntitlementException.class,
+				() -> licenseKeysRestController.postLicenseKeysTypeFree(
+					_jwt,
+					"{\"domains\": \"example.com\", \"orderId\": \"999\", " +
+						"\"owner\": \"owner@example.com\"}"));
+
+		Assertions.assertEquals(
+			"Order 999 grants no free key",
+			licenseKeyEntitlementException.getMessage());
+
+		Mockito.verify(
+			_commerceOrderService, Mockito.never()
+		).completeOrder(
+			Mockito.anyLong(), Mockito.anyInt()
+		);
+
+		Mockito.verify(
+			_entitlementService, Mockito.never()
+		).generateOrderEntitlements(
+			Mockito.anyLong()
+		);
+
+		Mockito.verifyNoInteractions(_licenseKeyGenerationService);
+	}
+
 	private LicenseKeysRestController _createController() throws Exception {
 		LicenseKeysRestController licenseKeysRestController =
 			new LicenseKeysRestController();
@@ -1368,6 +1458,10 @@ public class LicenseKeysRestControllerTest {
 		ReflectionTestUtils.setField(
 			licenseKeysRestController, "_commerceOrderService",
 			_commerceOrderService);
+
+		ReflectionTestUtils.setField(
+			licenseKeysRestController, "_entitlementDefinitionService",
+			_entitlementDefinitionService);
 
 		ReflectionTestUtils.setField(
 			licenseKeysRestController, "_entitlementService",
@@ -1456,7 +1550,7 @@ public class LicenseKeysRestControllerTest {
 		);
 	}
 
-	private void _stubTypeFreeOrder(Entitlement... entitlements)
+	private Order _stubTypeFreeOrder(Entitlement... entitlements)
 		throws Exception {
 
 		Order order = Mockito.mock(Order.class);
@@ -1488,6 +1582,12 @@ public class LicenseKeysRestControllerTest {
 		);
 
 		Mockito.when(
+			orderItem.getSkuExternalReferenceCode()
+		).thenReturn(
+			_SKU_ERC
+		);
+
+		Mockito.when(
 			order.getOrderItems()
 		).thenReturn(
 			new OrderItem[] {orderItem}
@@ -1500,6 +1600,18 @@ public class LicenseKeysRestControllerTest {
 		);
 
 		Mockito.when(
+			order.getOrderTypeExternalReferenceCode()
+		).thenReturn(
+			CommerceOrderConstants.ORDER_TYPE_EXTERNAL_REFERENCE_CODE_DXP
+		);
+
+		Mockito.when(
+			order.getTotalAmount()
+		).thenReturn(
+			0.0
+		);
+
+		Mockito.when(
 			_commerceOrderService.getCommerceOrder(999L)
 		).thenReturn(
 			order
@@ -1509,6 +1621,13 @@ public class LicenseKeysRestControllerTest {
 			_accountService.getAccount(_ACCOUNT_ID)
 		).thenReturn(
 			_account
+		);
+
+		Mockito.when(
+			_entitlementDefinitionService.getEntitlementDefinitions(
+				Collections.emptyMap(), _SKU_ERC)
+		).thenReturn(
+			Collections.singletonList(_toEntitlementDefinition("free"))
 		);
 
 		Mockito.when(
@@ -1533,6 +1652,20 @@ public class LicenseKeysRestControllerTest {
 		).thenReturn(
 			"2026.Q3"
 		);
+
+		return order;
+	}
+
+	private EntitlementDefinition _toEntitlementDefinition(
+		String licenseKeyType) {
+
+		return new EntitlementDefinition(
+			new JSONObject(
+			).put(
+				"id", 3L
+			).put(
+				"licenseKeyType", licenseKeyType
+			));
 	}
 
 	private Entitlement _toFreeEntitlement() {
@@ -1571,6 +1704,8 @@ public class LicenseKeysRestControllerTest {
 
 	private static final String _PROJECT_ERC = "PROJ-1";
 
+	private static final String _SKU_ERC = "SKU-FREE";
+
 	private static final long _USER_ID = 123L;
 
 	private final Account _account = Mockito.mock(Account.class);
@@ -1580,6 +1715,8 @@ public class LicenseKeysRestControllerTest {
 		Mockito.mock(CommerceOrderPermission.class);
 	private final CommerceOrderService _commerceOrderService = Mockito.mock(
 		CommerceOrderService.class);
+	private final EntitlementDefinitionService _entitlementDefinitionService =
+		Mockito.mock(EntitlementDefinitionService.class);
 	private final EntitlementService _entitlementService = Mockito.mock(
 		EntitlementService.class);
 	private final EnvironmentActivationPermission
