@@ -15,11 +15,13 @@ import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductSpecif
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Sku;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.SkuOption;
 import com.liferay.headless.commerce.admin.catalog.client.pagination.Page;
+import com.liferay.headless.commerce.admin.catalog.client.pagination.Pagination;
 import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.OptionResource;
 import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.ProductOptionResource;
 import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.ProductOptionValueResource;
 import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.ProductResource;
 import com.liferay.one.constants.CommerceProductConstants;
+import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.exception.NoSuchProductException;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -169,6 +171,49 @@ public class CommerceProductServiceTest {
 		Assertions.assertThrows(
 			NoSuchProductException.class,
 			() -> _commerceProductService.getProduct(_PRODUCT_ID));
+	}
+
+	@Test
+	public void testGetProductsByAppEntryUuid() throws Exception {
+		Product product1 = _toProduct(
+			ProductSpecificationConstants.KEY_APP_ENTRY_UUID, "App-UUID-1");
+		Product product2 = _toProduct(
+			ProductSpecificationConstants.KEY_LATEST_VERSION, "app-uuid-1");
+
+		Page<Product> page = _toPage(product1, product2);
+
+		page.setTotalCount(21);
+
+		Mockito.when(
+			_productResource.getProductsPage(
+				Mockito.isNull(), Mockito.anyString(), Mockito.any(),
+				Mockito.isNull())
+		).thenReturn(
+			page
+		);
+
+		Assertions.assertEquals(
+			List.of(product1, product1),
+			_commerceProductService.getProductsByAppEntryUuid("app-uuid-1"));
+
+		ArgumentCaptor<Pagination> paginationArgumentCaptor =
+			ArgumentCaptor.forClass(Pagination.class);
+
+		Mockito.verify(
+			_productResource, Mockito.times(2)
+		).getProductsPage(
+			Mockito.isNull(),
+			Mockito.eq(
+				"specificationValues/any(specificationValue:" +
+					"specificationValue eq 'app-uuid-1')"),
+			paginationArgumentCaptor.capture(), Mockito.isNull()
+		);
+
+		List<Pagination> paginations = paginationArgumentCaptor.getAllValues();
+
+		Pagination pagination = paginations.get(1);
+
+		Assertions.assertEquals(2, pagination.getPage());
 	}
 
 	@Test
@@ -1253,6 +1298,20 @@ public class CommerceProductServiceTest {
 		page.setTotalCount(items.length);
 
 		return page;
+	}
+
+	private Product _toProduct(String specificationKey, String value) {
+		ProductSpecification productSpecification = new ProductSpecification();
+
+		productSpecification.setSpecificationKey(() -> specificationKey);
+		productSpecification.setValue(() -> Map.of("en_US", value));
+
+		Product product = new Product();
+
+		product.setProductSpecifications(
+			() -> new ProductSpecification[] {productSpecification});
+
+		return product;
 	}
 
 	private static final long _ACCOUNT_ID = 123L;

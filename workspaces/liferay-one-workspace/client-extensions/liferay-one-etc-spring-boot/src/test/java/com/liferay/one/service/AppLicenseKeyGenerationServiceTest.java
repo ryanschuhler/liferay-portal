@@ -69,6 +69,9 @@ public class AppLicenseKeyGenerationServiceTest {
 			_appLicenseKeyGenerationService, "_commerceOrderService",
 			_commerceOrderService);
 		ReflectionTestUtils.setField(
+			_appLicenseKeyGenerationService, "_commerceProductService",
+			_commerceProductService);
+		ReflectionTestUtils.setField(
 			_appLicenseKeyGenerationService, "_entitlementService",
 			_entitlementService);
 		ReflectionTestUtils.setField(
@@ -118,7 +121,18 @@ public class AppLicenseKeyGenerationServiceTest {
 	public void testGenerateActivationKey() throws Exception {
 		_stubEntitlements(
 			_toEntitlement(1L, null, 2.0, "SKU-APP", "2026-01-01T00:00:00Z"));
-		_stubProduct("SKU-APP", _toApp("PRDCT-APP", "app-uuid-1", "2.1.0"));
+
+		Product product = _toApp("PRDCT-APP", "app-uuid-1", "2.1.0");
+
+		product.setProductId(1L);
+
+		_stubProduct("SKU-APP", product);
+
+		Mockito.when(
+			_commerceProductService.getProductsByAppEntryUuid("app-uuid-1")
+		).thenReturn(
+			List.of(product)
+		);
 
 		ActivationKey activationKey =
 			_appLicenseKeyGenerationService.generateActivationKey(
@@ -223,6 +237,70 @@ public class AppLicenseKeyGenerationServiceTest {
 
 		Assertions.assertEquals("PRDCT-APP", arguments[27]);
 		Assertions.assertEquals("1", arguments[29]);
+	}
+
+	@Test
+	public void testGenerateActivationKeyRejectsAnAppEntryUuidOfAnotherProduct()
+		throws Exception {
+
+		_stubEntitlements(_toEntitlement(1L, null, 1.0, "SKU-APP", null));
+
+		Product product = _toApp("PRDCT-APP", "app-uuid-2", null);
+
+		product.setProductId(1L);
+
+		_stubProduct("SKU-APP", product);
+
+		Product otherProduct = _toApp("PRDCT-OTHER-APP", "app-uuid-2", null);
+
+		otherProduct.setProductId(2L);
+
+		Mockito.when(
+			_commerceProductService.getProductsByAppEntryUuid("app-uuid-2")
+		).thenReturn(
+			List.of(product, otherProduct)
+		);
+
+		Assertions.assertThrows(
+			LicenseKeyEntitlementException.class,
+			() -> _appLicenseKeyGenerationService.generateActivationKey(
+				_account, _toGenerateRequest(1L, "production", 1)));
+
+		Mockito.verifyNoInteractions(_activationKeyService);
+
+		Assertions.assertTrue(_getAddLicenseKeyArguments().isEmpty());
+	}
+
+	@Test
+	public void testGenerateActivationKeyRejectsAnExternalReferenceCodeOfAnotherProduct()
+		throws Exception {
+
+		_stubEntitlements(_toEntitlement(1L, null, 1.0, "SKU-APP", null));
+
+		Product product = _toApp("PRDCT-APP", "PRDCT-OTHER-APP", null);
+
+		product.setProductId(1L);
+
+		_stubProduct("SKU-APP", product);
+
+		Product otherProduct = _toApp("PRDCT-OTHER-APP", null, null);
+
+		otherProduct.setProductId(2L);
+
+		Mockito.when(
+			_commerceProductService.fetchProduct("PRDCT-OTHER-APP")
+		).thenReturn(
+			otherProduct
+		);
+
+		Assertions.assertThrows(
+			LicenseKeyEntitlementException.class,
+			() -> _appLicenseKeyGenerationService.generateActivationKey(
+				_account, _toGenerateRequest(1L, "production", 1)));
+
+		Mockito.verifyNoInteractions(_activationKeyService);
+
+		Assertions.assertTrue(_getAddLicenseKeyArguments().isEmpty());
 	}
 
 	@Test
@@ -803,6 +881,8 @@ public class AppLicenseKeyGenerationServiceTest {
 		Mockito.mock(CommerceOrderItemService.class);
 	private final CommerceOrderService _commerceOrderService = Mockito.mock(
 		CommerceOrderService.class);
+	private final CommerceProductService _commerceProductService = Mockito.mock(
+		CommerceProductService.class);
 	private final EntitlementService _entitlementService = Mockito.mock(
 		EntitlementService.class);
 	private final Map<Long, Integer> _licenseKeyCounts = new HashMap<>();
