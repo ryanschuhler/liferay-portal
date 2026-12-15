@@ -118,7 +118,7 @@
 			persistState=true
 			title="${title}">
 
-			<button class="btn-unstyled mb-4" id="${namespace + 'facetAssetSelectAll'}" onClick="${namespace}selectAll(event, `${cpSpecificationOptionsSearchFacetDisplayContext.getParameterName()}`)">
+			<button class="btn-unstyled mb-4" id="${namespace + 'facetAssetSelectAll'}" onClick="${namespace}selectAll(event, '${htmlUtil.escapeJS(cpSpecificationOptionsSearchFacetDisplayContext.getParameterName())}')">
 				${languageUtil.get(locale, "select-all")}
 			</button>
 
@@ -137,13 +137,13 @@
 					<#if optionsCount lte 10 || isExpanded>
 						<li class="color-neutral-2 <#if optionsCount gte 10 && !isExpanded>d-none</#if> facet-value py-1">
 							<div class="custom-checkbox custom-control font-weight-normal">
-								<label class="facet-checkbox-label" for="${namespace}_term_${entry.getDisplayName()}">
+								<label class="facet-checkbox-label" for="${namespace}_term_${htmlUtil.escapeAttribute(entry.getDisplayName())}">
 									<input
 										${(entry.isSelected())?then("checked","")}
 										class="custom-control-input facet-term"
-										data-term-id="${entry.getDisplayName()}"
-										id="${namespace}_term_${entry.getDisplayName()}"
-										name="${namespace}_term_${entry.getDisplayName()}"
+										data-term-id="${htmlUtil.escapeAttribute(entry.getDisplayName())}"
+										id="${namespace}_term_${htmlUtil.escapeAttribute(entry.getDisplayName())}"
+										name="${namespace}_term_${htmlUtil.escapeAttribute(entry.getDisplayName())}"
 										onChange="Liferay.Search.FacetUtil.changeSelection(event);"
 										type="checkbox" />
 
@@ -166,8 +166,8 @@
 				<#if optionsCount gt 10 && !isExpanded>
 					<button
 						class="btn-unstyled mt-4 view-all-btn"
-						id="${cpSpecificationOptionsSearchFacetDisplayContext.getParameterName() + 'facetAssetCategoriesViewAll'}"
-						onClick="${namespace}viewAll(event, `${cpSpecificationOptionsSearchFacetDisplayContext.getParameterName()}`, '${namespace + 'facetAssetCategoriesPanel'}')"
+						id="${htmlUtil.escapeAttribute(cpSpecificationOptionsSearchFacetDisplayContext.getParameterName() + 'facetAssetCategoriesViewAll')}"
+						onClick="${namespace}viewAll(event, '${htmlUtil.escapeJS(cpSpecificationOptionsSearchFacetDisplayContext.getParameterName())}', '${namespace + 'facetAssetCategoriesPanel'}')"
 					>
 						<span>${languageUtil.get(locale, "view-all")}</span>
 					</button>
