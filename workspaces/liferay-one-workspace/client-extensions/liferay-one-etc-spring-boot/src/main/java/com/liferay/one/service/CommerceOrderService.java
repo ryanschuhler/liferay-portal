@@ -402,6 +402,36 @@ public class CommerceOrderService extends OneBaseService {
 			JSONObject orderMetadataJSONObject =
 				CommerceOrderUtil.getOrderMetadataJSONObject(order);
 
+			String salesforceProjectId = orderMetadataJSONObject.optString(
+				"salesforceProjectId");
+
+			Project project = null;
+
+			if (Validator.isNotNull(salesforceProjectId)) {
+				project = _fetchAccountProject(order, salesforceProjectId);
+
+				if (project == null) {
+					throw new IllegalArgumentException(
+						StringBundler.concat(
+							"Project ", salesforceProjectId,
+							" does not belong to the account of order ",
+							orderId));
+				}
+			}
+
+			long contractEntityId = orderMetadataJSONObject.optLong(
+				"contractEntityId");
+
+			if ((contractEntityId > 0) &&
+				!_isAccountContract(
+					contractEntityId, order, salesforceProjectId)) {
+
+				throw new IllegalArgumentException(
+					StringBundler.concat(
+						"Contract ", contractEntityId,
+						" does not belong to the account of order ", orderId));
+			}
+
 			Map<String, String> pendingCustomFields = new HashMap<>();
 
 			if (_normalizeAIHubOrderMetadata(order, orderMetadataJSONObject)) {
@@ -420,20 +450,16 @@ public class CommerceOrderService extends OneBaseService {
 				order.setCustomFields(() -> customFields);
 			}
 
-			String salesforceProjectId = orderMetadataJSONObject.optString(
-				"salesforceProjectId");
-
-			String projectName = _getProjectName(order, salesforceProjectId);
-
 			Map<String, String> orderCustomFields =
 				(Map<String, String>)order.getCustomFields();
 
-			if (Validator.isNotNull(projectName) &&
+			if ((project != null) && Validator.isNotNull(project.getName()) &&
 				((orderCustomFields == null) ||
 				 !Objects.equals(
-					 orderCustomFields.get("projectName"), projectName))) {
+					 orderCustomFields.get("projectName"),
+					 project.getName()))) {
 
-				pendingCustomFields.put("projectName", projectName);
+				pendingCustomFields.put("projectName", project.getName());
 			}
 
 			if (!pendingCustomFields.isEmpty()) {
@@ -445,9 +471,6 @@ public class CommerceOrderService extends OneBaseService {
 			}
 
 			Map<String, Object> customFields = new HashMap<>();
-
-			long contractEntityId = orderMetadataJSONObject.optLong(
-				"contractEntityId");
 
 			if (contractEntityId > 0) {
 				customFields.put("contractId", contractEntityId);
@@ -1708,7 +1731,16 @@ public class CommerceOrderService extends OneBaseService {
 			"salesforceOpportunityId");
 
 		if (Validator.isNotNull(salesforceOpportunityId)) {
-			_patchOrderExternalReferenceCode(order, salesforceOpportunityId);
+			if (!Objects.equals(
+					order.getExternalReferenceCode(),
+					salesforceOpportunityId)) {
+
+				throw new IllegalArgumentException(
+					StringBundler.concat(
+						"Opportunity ", salesforceOpportunityId,
+						" does not match the external reference code of order ",
+						orderId));
+			}
 
 			return false;
 		}
@@ -1748,6 +1780,21 @@ public class CommerceOrderService extends OneBaseService {
 			"salesforceOpportunityId", salesforceOpportunityId);
 
 		return true;
+	}
+
+	private Project _fetchAccountProject(
+			Order order, String salesforceProjectId)
+		throws Exception {
+
+		Project project = _projectService.fetchProject(salesforceProjectId);
+
+		if ((project == null) ||
+			!Objects.equals(project.getAccountId(), order.getAccountId())) {
+
+			return null;
+		}
+
+		return project;
 	}
 
 	private String _formatBillingAddress(BillingAddress billingAddress) {
@@ -2552,31 +2599,6 @@ public class CommerceOrderService extends OneBaseService {
 		return getAbsoluteURL(product.getThumbnail());
 	}
 
-	private String _getProjectName(Order order, String salesforceProjectId) {
-		if (Validator.isNull(salesforceProjectId)) {
-			return null;
-		}
-
-		try {
-			Project project = _projectService.fetchProject(salesforceProjectId);
-
-			if ((project != null) &&
-				Objects.equals(project.getAccountId(), order.getAccountId())) {
-
-				return project.getName();
-			}
-		}
-		catch (Exception exception) {
-			_log.error(
-				StringBundler.concat(
-					"Unable to get the name of project ", salesforceProjectId,
-					" for order ", order.getId()),
-				exception);
-		}
-
-		return null;
-	}
-
 	private Project _getSEOStudioProject(
 			Order order, JSONObject orderMetadataJSONObject)
 		throws Exception {
@@ -2589,11 +2611,9 @@ public class CommerceOrderService extends OneBaseService {
 				"No project exists for order " + order.getId());
 		}
 
-		Project project = _projectService.fetchProject(salesforceProjectId);
+		Project project = _fetchAccountProject(order, salesforceProjectId);
 
-		if ((project == null) ||
-			!Objects.equals(project.getAccountId(), order.getAccountId())) {
-
+		if (project == null) {
 			throw new SEOStudioEligibilityException(
 				StringBundler.concat(
 					"Project ", salesforceProjectId,
@@ -2769,6 +2789,27 @@ public class CommerceOrderService extends OneBaseService {
 		).put(
 			"lastName", lastName
 		);
+	}
+
+	private boolean _isAccountContract(
+			long contractId, Order order, String salesforceProjectId)
+		throws Exception {
+
+		Contract contract = _contractService.fetchContract(contractId);
+
+		if ((contract == null) ||
+			!Objects.equals(
+				contract.getAccountEntryId(), order.getAccountId())) {
+
+			return false;
+		}
+
+		if (Validator.isNull(contract.getProjectExternalReferenceCode())) {
+			return true;
+		}
+
+		return Objects.equals(
+			contract.getProjectExternalReferenceCode(), salesforceProjectId);
 	}
 
 	private boolean _isCompletableOrderStatus(Order order) {
