@@ -5,6 +5,7 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Organization;
 import com.liferay.one.jira.synchronizer.OrganizationSynchronizer;
 import com.liferay.one.service.OrganizationService;
 
@@ -64,6 +65,34 @@ public class ObjectActionOrganizationDeleteRestControllerTest {
 		).deleteOrganization(
 			_EXTERNAL_REFERENCE_CODE
 		);
+	}
+
+	@Test
+	public void testPostSkipsWhenOrganizationStillExists() throws Exception {
+		Mockito.when(
+			_organizationService.fetchOrganizationByExternalReferenceCode(
+				_EXTERNAL_REFERENCE_CODE)
+		).thenReturn(
+			new Organization()
+		);
+
+		_objectActionOrganizationDeleteRestController.post(
+			new JSONObject(
+			).put(
+				"classPK", 1000L
+			).put(
+				"modelOrganization",
+				new JSONObject(
+				).put(
+					"externalReferenceCode", _EXTERNAL_REFERENCE_CODE
+				)
+			).toString());
+
+		Mockito.verify(
+			_organizationService, Mockito.never()
+		).evictOktaGroupIds();
+
+		Mockito.verifyNoInteractions(_organizationSynchronizer);
 	}
 
 	@Test

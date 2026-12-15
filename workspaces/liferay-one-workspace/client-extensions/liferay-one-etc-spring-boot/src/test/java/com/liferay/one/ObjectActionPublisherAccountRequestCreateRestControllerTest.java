@@ -38,9 +38,22 @@ public class ObjectActionPublisherAccountRequestCreateRestControllerTest {
 			"emailAddress", "applicant@example.com"
 		);
 
+		Mockito.when(
+			_publisherAccountRequestService.
+				fetchPublisherAccountRequestJSONObject(_CLASS_PK)
+		).thenReturn(
+			modelJSONObject
+		);
+
 		JSONObject payloadJSONObject = new JSONObject(
 		).put(
-			"modelPublisherAccountRequest", modelJSONObject
+			"classPK", _CLASS_PK
+		).put(
+			"modelPublisherAccountRequest",
+			new JSONObject(
+			).put(
+				"emailAddress", "forged@example.com"
+			)
 		);
 
 		_objectActionPublisherAccountRequestCreateRestController.post(
@@ -49,22 +62,36 @@ public class ObjectActionPublisherAccountRequestCreateRestControllerTest {
 		Mockito.verify(
 			_publisherAccountRequestService
 		).sendNewPublisherRequestNotification(
-			Mockito.any(JSONObject.class)
+			modelJSONObject
 		);
 	}
 
 	@Test
-	public void testPostSkipsWhenModelMissing() throws Exception {
+	public void testPostSkipsWhenPublisherAccountRequestIsMissing()
+		throws Exception {
+
 		JSONObject payloadJSONObject = new JSONObject(
 		).put(
-			"classPK", 12345L
+			"classPK", _CLASS_PK
+		).put(
+			"modelPublisherAccountRequest",
+			new JSONObject(
+			).put(
+				"emailAddress", "forged@example.com"
+			)
 		);
 
 		_objectActionPublisherAccountRequestCreateRestController.post(
 			payloadJSONObject.toString());
 
-		Mockito.verifyNoInteractions(_publisherAccountRequestService);
+		Mockito.verify(
+			_publisherAccountRequestService, Mockito.never()
+		).sendNewPublisherRequestNotification(
+			Mockito.any(JSONObject.class)
+		);
 	}
+
+	private static final long _CLASS_PK = 12345L;
 
 	private ObjectActionPublisherAccountRequestCreateRestController
 		_objectActionPublisherAccountRequestCreateRestController;

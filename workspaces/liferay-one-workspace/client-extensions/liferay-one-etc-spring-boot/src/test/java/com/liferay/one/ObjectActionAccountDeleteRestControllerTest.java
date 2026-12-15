@@ -5,7 +5,9 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.one.jira.synchronizer.AccountSynchronizer;
+import com.liferay.one.service.AccountService;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -28,6 +30,9 @@ public class ObjectActionAccountDeleteRestControllerTest {
 		_objectActionAccountDeleteRestController =
 			new ObjectActionAccountDeleteRestController();
 
+		ReflectionTestUtils.setField(
+			_objectActionAccountDeleteRestController, "_accountService",
+			_accountService);
 		ReflectionTestUtils.setField(
 			_objectActionAccountDeleteRestController, "_accountSynchronizer",
 			_accountSynchronizer);
@@ -52,6 +57,30 @@ public class ObjectActionAccountDeleteRestControllerTest {
 		).deleteAccount(
 			_EXTERNAL_REFERENCE_CODE
 		);
+	}
+
+	@Test
+	public void testPostSkipsWhenAccountStillExists() throws Exception {
+		Mockito.when(
+			_accountService.fetchAccountByExternalReferenceCode(
+				_EXTERNAL_REFERENCE_CODE)
+		).thenReturn(
+			new Account()
+		);
+
+		_objectActionAccountDeleteRestController.post(
+			new JSONObject(
+			).put(
+				"classPK", 1000L
+			).put(
+				"modelAccountEntry",
+				new JSONObject(
+				).put(
+					"externalReferenceCode", _EXTERNAL_REFERENCE_CODE
+				)
+			).toString());
+
+		Mockito.verifyNoInteractions(_accountSynchronizer);
 	}
 
 	@Test
@@ -87,6 +116,8 @@ public class ObjectActionAccountDeleteRestControllerTest {
 
 	private static final String _EXTERNAL_REFERENCE_CODE = "ACCNT-001";
 
+	private final AccountService _accountService = Mockito.mock(
+		AccountService.class);
 	private final AccountSynchronizer _accountSynchronizer = Mockito.mock(
 		AccountSynchronizer.class);
 	private ObjectActionAccountDeleteRestController

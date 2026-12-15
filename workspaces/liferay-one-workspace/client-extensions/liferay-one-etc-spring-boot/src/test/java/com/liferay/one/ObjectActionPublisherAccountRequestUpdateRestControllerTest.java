@@ -44,9 +44,22 @@ public class ObjectActionPublisherAccountRequestUpdateRestControllerTest {
 			)
 		);
 
+		Mockito.when(
+			_publisherAccountRequestService.
+				fetchPublisherAccountRequestJSONObject(_CLASS_PK)
+		).thenReturn(
+			modelJSONObject
+		);
+
 		JSONObject payloadJSONObject = new JSONObject(
 		).put(
-			"modelPublisherAccountRequest", modelJSONObject
+			"classPK", _CLASS_PK
+		).put(
+			"modelPublisherAccountRequest",
+			new JSONObject(
+			).put(
+				"emailAddress", "forged@example.com"
+			)
 		);
 
 		_objectActionPublisherAccountRequestUpdateRestController.post(
@@ -55,21 +68,8 @@ public class ObjectActionPublisherAccountRequestUpdateRestControllerTest {
 		Mockito.verify(
 			_publisherAccountRequestService
 		).sendCongratulationsPublisherNotification(
-			Mockito.any(JSONObject.class)
+			modelJSONObject
 		);
-	}
-
-	@Test
-	public void testPostSkipsWhenModelMissing() throws Exception {
-		JSONObject payloadJSONObject = new JSONObject(
-		).put(
-			"classPK", 12345L
-		);
-
-		_objectActionPublisherAccountRequestUpdateRestController.post(
-			payloadJSONObject.toString());
-
-		Mockito.verifyNoInteractions(_publisherAccountRequestService);
 	}
 
 	@Test
@@ -85,16 +85,60 @@ public class ObjectActionPublisherAccountRequestUpdateRestControllerTest {
 			)
 		);
 
+		Mockito.when(
+			_publisherAccountRequestService.
+				fetchPublisherAccountRequestJSONObject(_CLASS_PK)
+		).thenReturn(
+			modelJSONObject
+		);
+
 		JSONObject payloadJSONObject = new JSONObject(
 		).put(
-			"modelPublisherAccountRequest", modelJSONObject
+			"classPK", _CLASS_PK
+		).put(
+			"modelPublisherAccountRequest",
+			new JSONObject(
+			).put(
+				"emailAddress", "forged@example.com"
+			)
 		);
 
 		_objectActionPublisherAccountRequestUpdateRestController.post(
 			payloadJSONObject.toString());
 
-		Mockito.verifyNoInteractions(_publisherAccountRequestService);
+		Mockito.verify(
+			_publisherAccountRequestService, Mockito.never()
+		).sendCongratulationsPublisherNotification(
+			Mockito.any(JSONObject.class)
+		);
 	}
+
+	@Test
+	public void testPostSkipsWhenPublisherAccountRequestIsMissing()
+		throws Exception {
+
+		JSONObject payloadJSONObject = new JSONObject(
+		).put(
+			"classPK", _CLASS_PK
+		).put(
+			"modelPublisherAccountRequest",
+			new JSONObject(
+			).put(
+				"emailAddress", "forged@example.com"
+			)
+		);
+
+		_objectActionPublisherAccountRequestUpdateRestController.post(
+			payloadJSONObject.toString());
+
+		Mockito.verify(
+			_publisherAccountRequestService, Mockito.never()
+		).sendCongratulationsPublisherNotification(
+			Mockito.any(JSONObject.class)
+		);
+	}
+
+	private static final long _CLASS_PK = 12345L;
 
 	private ObjectActionPublisherAccountRequestUpdateRestController
 		_objectActionPublisherAccountRequestUpdateRestController;

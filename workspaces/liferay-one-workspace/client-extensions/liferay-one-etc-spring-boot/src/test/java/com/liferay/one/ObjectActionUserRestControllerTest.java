@@ -5,8 +5,10 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.one.jira.synchronizer.UserAccountSynchronizer;
 import com.liferay.one.service.SubscriptionEntryService;
+import com.liferay.one.service.UserAccountService;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -32,6 +34,9 @@ public class ObjectActionUserRestControllerTest {
 		ReflectionTestUtils.setField(
 			_objectActionUserRestController, "_subscriptionEntryService",
 			_subscriptionEntryService);
+		ReflectionTestUtils.setField(
+			_objectActionUserRestController, "_userAccountService",
+			_userAccountService);
 		ReflectionTestUtils.setField(
 			_objectActionUserRestController, "_userAccountSynchronizer",
 			_userAccountSynchronizer);
@@ -65,6 +70,55 @@ public class ObjectActionUserRestControllerTest {
 		).deleteUserAccount(
 			_EXTERNAL_REFERENCE_CODE
 		);
+	}
+
+	@Test
+	public void testPostSkipsWhenUserAccountStillExists() throws Exception {
+		Mockito.when(
+			_userAccountService.fetchUserAccountByExternalReferenceCode(
+				_EXTERNAL_REFERENCE_CODE)
+		).thenReturn(
+			new UserAccount()
+		);
+
+		_objectActionUserRestController.post(
+			new JSONObject(
+			).put(
+				"classPK", _USER_ID
+			).put(
+				"modelUser",
+				new JSONObject(
+				).put(
+					"externalReferenceCode", _EXTERNAL_REFERENCE_CODE
+				)
+			).toString());
+
+		Mockito.verifyNoInteractions(
+			_subscriptionEntryService, _userAccountSynchronizer);
+	}
+
+	@Test
+	public void testPostSkipsWhenUserIdStillExists() throws Exception {
+		Mockito.when(
+			_userAccountService.fetchUserAccount(_USER_ID)
+		).thenReturn(
+			new UserAccount()
+		);
+
+		_objectActionUserRestController.post(
+			new JSONObject(
+			).put(
+				"classPK", _USER_ID
+			).put(
+				"modelUser",
+				new JSONObject(
+				).put(
+					"externalReferenceCode", _EXTERNAL_REFERENCE_CODE
+				)
+			).toString());
+
+		Mockito.verifyNoInteractions(
+			_subscriptionEntryService, _userAccountSynchronizer);
 	}
 
 	@Test
@@ -115,6 +169,8 @@ public class ObjectActionUserRestControllerTest {
 	private ObjectActionUserRestController _objectActionUserRestController;
 	private final SubscriptionEntryService _subscriptionEntryService =
 		Mockito.mock(SubscriptionEntryService.class);
+	private final UserAccountService _userAccountService = Mockito.mock(
+		UserAccountService.class);
 	private final UserAccountSynchronizer _userAccountSynchronizer =
 		Mockito.mock(UserAccountSynchronizer.class);
 
