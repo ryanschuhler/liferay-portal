@@ -81,9 +81,19 @@
 	/>
 
 	<#if blocksSpecification?has_content>
-		<#assign blocks = blocksSpecification[0].value?eval />
+		<#attempt>
+			<#assign blocks = blocksSpecification[0].value?eval_json />
+		<#recover>
+			<#assign blocks = [] />
+		</#attempt>
 	</#if>
 </#if>
+
+<#function isWebURL url>
+	<#local lowerCaseURL = url?trim?lower_case />
+
+	<#return lowerCaseURL?starts_with("http://") || lowerCaseURL?starts_with("https://") />
+</#function>
 
 <#macro blockHeader
 	description
@@ -91,11 +101,11 @@
 >
 	<div>
 		<h2>
-			${title}
+			${htmlUtil.escape(title)}
 		</h2>
 
 		<p>
-			${description}
+			${htmlUtil.escape(description)}
 		</p>
 	</div>
 </#macro>
@@ -103,18 +113,18 @@
 <#macro videoPreview
 	videoUrl
 >
-	<#if videoUrl?has_content>
+	<#if videoUrl?has_content && isWebURL(videoUrl) && videoUrl?contains("v=")>
 		<#assign videoUrlSplited = videoUrl?split("v=")[1] />
 
 		<#if videoUrlSplited?has_content>
 			<#assign youtubeVideoId = videoUrlSplited?split("&")[0] />
 
-			<a href="${videoUrl}" target="_blank">
+			<a href="${htmlUtil.escapeHREF(videoUrl)}" target="_blank">
 				<div class="align-items-center d-flex justify-content-center position-relative video-preview">
 					<img
 						aria-label="video-thumbnail"
 						class="video-thumbnail"
-						src="https://img.youtube.com/vi/${youtubeVideoId}/0.jpg"
+						src="https://img.youtube.com/vi/${htmlUtil.escapeAttribute(youtubeVideoId?url("UTF-8"))}/0.jpg"
 					/>
 
 					<div class="position-absolute video-thumbnail-play-symbol">
@@ -131,7 +141,7 @@
 	files
 >
 	<#if files?has_content>
-		<div id="${carouselId}" class="carousel slide" data-ride="carousel">
+		<div id="${htmlUtil.escapeAttribute(carouselId)}" class="carousel slide" data-ride="carousel">
 			<ol class="carousel-indicators">
 				<#list files as fileImage>
 					<li data-target="#carouselExampleIndicators" data-slide-to="${fileImage?index}" class="<#if fileImage?index == 0>active</#if> border mx-1"></li>
@@ -148,18 +158,18 @@
 						</#if>
 
 						<div class="carousel-item<#if fileImage?index == 0> active</#if>">
-							<img alt="Slide ${fileImage?index}" class="d-block w-100" src="${productThumbnail}">
+							<img alt="Slide ${fileImage?index}" class="d-block w-100" src="${htmlUtil.escapeHREF(productThumbnail)}">
 						</div>
 					</#if>
 				</#list>
 			</div>
 
-			<a class="carousel-control-prev" href="#${carouselId}" role="button" data-slide="prev">
+			<a class="carousel-control-prev" href="#${htmlUtil.escapeAttribute(carouselId)}" role="button" data-slide="prev">
 				<span class="carousel-control-prev-icon" aria-hidden="true"></span>
 				<span class="sr-only">Previous</span>
 			</a>
 
-			<a class="carousel-control-next" href="#${carouselId}" role="button" data-slide="next">
+			<a class="carousel-control-next" href="#${htmlUtil.escapeAttribute(carouselId)}" role="button" data-slide="next">
 				<span class="carousel-control-next-icon" aria-hidden="true"></span>
 				<span class="sr-only">Next</span>
 			</a>

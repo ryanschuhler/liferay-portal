@@ -115,12 +115,17 @@
 	<@section title = languageUtil.get(locale, "resource-requirements", "Resource Requirements")>
 		<p>
 			<#if cpuValue?has_content>
-				${cpuValue}
-				<#assign cpuNumber = cpuValue?number?default(0) />
-				<#if cpuValue?eval gt 1>
+				<#attempt>
+					<#assign cpuNumber = cpuValue?number />
+				<#recover>
+					<#assign cpuNumber = 0 />
+				</#attempt>
+
+				${htmlUtil.escape(cpuValue)}
+				<#if cpuNumber gt 1>
 					CPUS
 				</#if>
-				<#if cpuValue?eval lt 2>
+				<#if cpuNumber lt 2>
 					CPU
 				</#if>
 			</#if>, <#if ramValue?has_content>${ramValue} GB RAM</#if>
