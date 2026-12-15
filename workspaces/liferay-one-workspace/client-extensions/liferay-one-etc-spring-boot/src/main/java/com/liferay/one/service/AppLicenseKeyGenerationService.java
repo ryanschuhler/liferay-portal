@@ -107,6 +107,47 @@ public class AppLicenseKeyGenerationService {
 		);
 	}
 
+	private void _checkProductExternalId(AppEntitlement appEntitlement)
+		throws Exception {
+
+		String productExternalId = appEntitlement._getProductExternalId();
+
+		List<Product> products = new ArrayList<>(
+			_commerceProductService.getProductsByAppEntryUuid(
+				productExternalId));
+
+		Product externalReferenceCodeProduct =
+			_commerceProductService.fetchProduct(productExternalId);
+
+		if (externalReferenceCodeProduct != null) {
+			products.add(externalReferenceCodeProduct);
+		}
+
+		Product product = appEntitlement._getProduct();
+
+		for (Product curProduct : products) {
+			if (Objects.equals(
+					curProduct.getProductId(), product.getProductId())) {
+
+				continue;
+			}
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to license product ",
+						product.getExternalReferenceCode(), " because product ",
+						curProduct.getExternalReferenceCode(),
+						" has the same app ID ", productExternalId));
+			}
+
+			throw new LicenseKeyEntitlementException(
+				StringBundler.concat(
+					"Product ", product.getExternalReferenceCode(),
+					" has the same app ID as another product"));
+		}
+	}
+
 	private void _checkQuota(
 			AppEntitlement appEntitlement, long accountEntryId,
 			int requestedCount)
@@ -168,6 +209,8 @@ public class AppLicenseKeyGenerationService {
 			generateRequest.getServers();
 
 		_checkQuota(appEntitlement, accountEntryId, servers.size());
+
+		_checkProductExternalId(appEntitlement);
 
 		Entitlement entitlement = appEntitlement._getEntitlement();
 
@@ -546,6 +589,9 @@ public class AppLicenseKeyGenerationService {
 	private CommerceOrderService _commerceOrderService;
 
 	@Autowired
+	private CommerceProductService _commerceProductService;
+
+	@Autowired
 	private EntitlementService _entitlementService;
 
 	@Autowired
@@ -577,6 +623,10 @@ public class AppLicenseKeyGenerationService {
 
 		private String _getKeyType() {
 			return _keyType;
+		}
+
+		private Product _getProduct() {
+			return _product;
 		}
 
 		private String _getProductExternalId() {

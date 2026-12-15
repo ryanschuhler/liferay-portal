@@ -25,6 +25,7 @@ import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.ProductO
 import com.liferay.headless.commerce.admin.catalog.client.resource.v1_0.ProductResource;
 import com.liferay.one.constants.CommerceCatalogConstants;
 import com.liferay.one.constants.CommerceProductConstants;
+import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.exception.NoSuchProductException;
 import com.liferay.one.util.CommerceProductUtil;
 import com.liferay.one.util.UserAgentUtil;
@@ -133,6 +134,45 @@ public class CommerceProductService extends OneBaseService {
 		}
 
 		return products;
+	}
+
+	public List<Product> getProductsByAppEntryUuid(String appEntryUuid)
+		throws Exception {
+
+		List<Product> products = new ArrayList<>();
+
+		ProductResource productResource = buildProductResource();
+
+		String filterString = StringBundler.concat(
+			"specificationValues/any(specificationValue:specificationValue eq ",
+			"'", escapeODataString(StringUtil.toLowerCase(appEntryUuid)), "')");
+
+		for (int page = 1;; page++) {
+			Page<Product> productsPage = productResource.getProductsPage(
+				null, filterString,
+				Pagination.of(page, _PRODUCTS_BY_APP_ENTRY_UUID_PAGE_SIZE),
+				null);
+
+			for (Product product : productsPage.getItems()) {
+				if (!StringUtil.equalsIgnoreCase(
+						appEntryUuid,
+						CommerceProductUtil.getSpecificationValue(
+							product,
+							ProductSpecificationConstants.
+								KEY_APP_ENTRY_UUID))) {
+
+					continue;
+				}
+
+				products.add(product);
+			}
+
+			if ((page * _PRODUCTS_BY_APP_ENTRY_UUID_PAGE_SIZE) >=
+					productsPage.getTotalCount()) {
+
+				return products;
+			}
+		}
 	}
 
 	public void sendNewAppApprovedNotification(long cProductId)
@@ -883,6 +923,8 @@ public class CommerceProductService extends OneBaseService {
 	private static final int _PRODUCT_OPTIONS_PAGE_SIZE = 50;
 
 	private static final String _PRODUCT_TYPE_VIRTUAL = "virtual";
+
+	private static final int _PRODUCTS_BY_APP_ENTRY_UUID_PAGE_SIZE = 20;
 
 	private static final Log _log = LogFactory.getLog(
 		CommerceProductService.class);
