@@ -118,7 +118,7 @@
 		[/#if]
 	[#else]
 		<li>
-			<a class="align-items-center d-flex lo-support-nav-link[#if toId(navItem.data.id) == articleId] active[/#if]" href="${baseURL}/w/${navItem.data.friendlyUrlPath}">
+			<a class="align-items-center d-flex lo-support-nav-link[#if toId(navItem.data.id) == articleId] active[/#if]" href="${htmlUtil.escapeHREF(baseURL + "/w/" + navItem.data.friendlyUrlPath)}">
 				<span class="align-items-center d-flex lo-support-nav-icon">
 					[@clay["icon"] symbol="document-text" /]
 				</span>
@@ -136,6 +136,10 @@
 		baseURL = themeDisplay.getURLCurrent()?replace("/w/.*", "", "r")
 		siteId = themeDisplay.getScopeGroupId()?c
 	/]
+
+	[#if !baseURL?starts_with("/") || baseURL?starts_with("//") || baseURL?starts_with("/\\")]
+		[#assign baseURL = "" /]
+	[/#if]
 
 	[#assign restArticle = (restClient.get("/headless-delivery/v1.0/structured-contents/" + articleId + "?fields=contentFields,contentStructureId,taxonomyCategoryBriefs"))!{} /]
 
