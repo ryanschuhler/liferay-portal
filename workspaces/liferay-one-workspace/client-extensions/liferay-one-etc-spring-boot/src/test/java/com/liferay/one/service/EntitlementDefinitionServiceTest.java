@@ -5,11 +5,13 @@
 
 package com.liferay.one.service;
 
+import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Catalog;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Category;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductSpecification;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Sku;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.SkuOption;
+import com.liferay.one.constants.CommerceCatalogConstants;
 import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.constants.TaxonomyCategoryConstants;
 import com.liferay.one.exception.NoSuchProductException;
@@ -101,6 +103,9 @@ public class EntitlementDefinitionServiceTest {
 				"r_entitlementDefinitionToSku_c_entitlementDefinitionERC"));
 		Assertions.assertEquals(
 			"SKU-LARGE", jsonObject.getString("skuExternalReferenceCode"));
+		Assertions.assertEquals(
+			_CATALOG_EXTERNAL_REFERENCE_CODE,
+			jsonObject.getString("catalogExternalReferenceCode"));
 	}
 
 	@Test
@@ -244,6 +249,48 @@ public class EntitlementDefinitionServiceTest {
 		Assertions.assertTrue(escaped);
 		Assertions.assertEquals(
 			1, _entitlementDefinitionService.putURIs.size());
+	}
+
+	@Test
+	public void testGenerateEntitlementDefinitionKeepsDefinitionOfAnotherCatalog()
+		throws Exception {
+
+		JSONObject jsonObject = _createEntitlementDefinitionJSONObject(
+			true, "SKU-LARGE", "Other App - Large", null);
+
+		_setUpExistingEntitlementDefinitions(jsonObject);
+
+		_entitlementDefinitionService.skuItemsJSONArray.put(
+			_createEntitlementDefinitionSkuJSONObject(
+				"OTHER_CATALOG", jsonObject, "SKU-LARGE"));
+
+		_setUpProduct(_createSku("SKU-LARGE", false, "Large"));
+
+		_entitlementDefinitionService.generateEntitlementDefinition(
+			_C_PRODUCT_ID);
+
+		Assertions.assertTrue(
+			_entitlementDefinitionService.patchBodies.isEmpty());
+		Assertions.assertTrue(
+			_entitlementDefinitionService.skuPutBodies.isEmpty());
+	}
+
+	@Test
+	public void testGenerateEntitlementDefinitionKeepsDefinitionWithSkuExternalReferenceCode()
+		throws Exception {
+
+		_setUpExistingEntitlementDefinitions(
+			_createEntitlementDefinitionJSONObject(
+				true, "SKU-LARGE", "Liferay DXP", "SKU-OTHER"));
+
+		_setUpProduct(_createSku("SKU-LARGE", true, "Large"));
+
+		_entitlementDefinitionService.generateEntitlementDefinition(
+			_C_PRODUCT_ID);
+
+		Assertions.assertTrue(_entitlementDefinitionService.putURIs.isEmpty());
+		Assertions.assertTrue(
+			_entitlementDefinitionService.skuPutURIs.isEmpty());
 	}
 
 	@Test
@@ -535,6 +582,11 @@ public class EntitlementDefinitionServiceTest {
 
 		_setUpExistingEntitlementDefinitions(largeJSONObject, smallJSONObject);
 
+		_setUpSku(
+			CommerceCatalogConstants.
+				EXTERNAL_REFERENCE_CODE_LIFERAY_INC_CATALOG,
+			"SKU-1");
+
 		List<EntitlementDefinition> entitlementDefinitions =
 			_entitlementDefinitionService.getEntitlementDefinitions(
 				Map.of("machinetype", "small"), "SKU-1");
@@ -546,6 +598,63 @@ public class EntitlementDefinitionServiceTest {
 
 		Assertions.assertEquals(
 			"DEF-SMALL", entitlementDefinition.getExternalReferenceCode());
+	}
+
+	@Test
+	public void testGetEntitlementDefinitionsReadsDefinitionsOfLiferayCatalog()
+		throws Exception {
+
+		_setUpExistingEntitlementDefinitions(
+			_createEntitlementDefinitionJSONObject(
+				true, "DEF-LIFERAY", "Liferay DXP", "SKU-DXP"));
+
+		_setUpSku(
+			CommerceCatalogConstants.
+				EXTERNAL_REFERENCE_CODE_LIFERAY_INC_CATALOG,
+			"SKU-DXP");
+
+		List<EntitlementDefinition> entitlementDefinitions =
+			_entitlementDefinitionService.getEntitlementDefinitions(
+				Map.of(), "SKU-DXP");
+
+		Assertions.assertEquals(1, entitlementDefinitions.size());
+
+		EntitlementDefinition entitlementDefinition =
+			entitlementDefinitions.get(0);
+
+		Assertions.assertEquals(
+			"DEF-LIFERAY", entitlementDefinition.getExternalReferenceCode());
+	}
+
+	@Test
+	public void testGetEntitlementDefinitionsReadsDefinitionsOfSkuCatalog()
+		throws Exception {
+
+		JSONObject jsonObject = _createEntitlementDefinitionJSONObject(
+			true, "SKU-APP", "Test App", null);
+
+		_setUpExistingEntitlementDefinitions(
+			jsonObject,
+			_createEntitlementDefinitionJSONObject(
+				true, "DEF-LIFERAY", "Liferay DXP", "SKU-APP"));
+
+		_entitlementDefinitionService.skuItemsJSONArray.put(
+			_createEntitlementDefinitionSkuJSONObject(
+				_CATALOG_EXTERNAL_REFERENCE_CODE, jsonObject, "SKU-APP"));
+
+		_setUpSku(_CATALOG_EXTERNAL_REFERENCE_CODE, "SKU-APP");
+
+		List<String> externalReferenceCodes = new ArrayList<>();
+
+		for (EntitlementDefinition entitlementDefinition :
+				_entitlementDefinitionService.getEntitlementDefinitions(
+					Map.of(), "SKU-APP")) {
+
+			externalReferenceCodes.add(
+				entitlementDefinition.getExternalReferenceCode());
+		}
+
+		Assertions.assertEquals(List.of("SKU-APP"), externalReferenceCodes);
 	}
 
 	@Test
@@ -566,6 +675,11 @@ public class EntitlementDefinitionServiceTest {
 			_createEntitlementDefinitionSkuJSONObject(
 				sharedJSONObject, "SKU-NEW"));
 
+		_setUpSku(
+			CommerceCatalogConstants.
+				EXTERNAL_REFERENCE_CODE_LIFERAY_INC_CATALOG,
+			"SKU-NEW");
+
 		List<String> externalReferenceCodes = new ArrayList<>();
 
 		for (EntitlementDefinition entitlementDefinition :
@@ -577,6 +691,36 @@ public class EntitlementDefinitionServiceTest {
 		}
 
 		Assertions.assertEquals(List.of("DEF-SHARED"), externalReferenceCodes);
+	}
+
+	@Test
+	public void testGetEntitlementDefinitionsSkipsDefinitionsOfAnotherCatalog()
+		throws Exception {
+
+		_setUpExistingEntitlementDefinitions(
+			_createEntitlementDefinitionJSONObject(
+				true, "DEF-LIFERAY", "Liferay DXP", "SKU-DXP"));
+
+		_setUpSku(_CATALOG_EXTERNAL_REFERENCE_CODE, "SKU-DXP");
+
+		Assertions.assertTrue(
+			_entitlementDefinitionService.getEntitlementDefinitions(
+				Map.of(), "SKU-DXP"
+			).isEmpty());
+	}
+
+	@Test
+	public void testGetEntitlementDefinitionsSkipsMissingSku()
+		throws Exception {
+
+		_setUpExistingEntitlementDefinitions(
+			_createEntitlementDefinitionJSONObject(
+				true, "DEF-LIFERAY", "Liferay DXP", "SKU-DXP"));
+
+		Assertions.assertTrue(
+			_entitlementDefinitionService.getEntitlementDefinitions(
+				Map.of(), "SKU-DXP"
+			).isEmpty());
 	}
 
 	@Test
@@ -749,7 +893,18 @@ public class EntitlementDefinitionServiceTest {
 		JSONObject entitlementDefinitionJSONObject,
 		String skuExternalReferenceCode) {
 
+		return _createEntitlementDefinitionSkuJSONObject(
+			"", entitlementDefinitionJSONObject, skuExternalReferenceCode);
+	}
+
+	private JSONObject _createEntitlementDefinitionSkuJSONObject(
+		String catalogExternalReferenceCode,
+		JSONObject entitlementDefinitionJSONObject,
+		String skuExternalReferenceCode) {
+
 		return new JSONObject(
+		).put(
+			"catalogExternalReferenceCode", catalogExternalReferenceCode
 		).put(
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC",
 			entitlementDefinitionJSONObject.getString("externalReferenceCode")
@@ -772,6 +927,10 @@ public class EntitlementDefinitionServiceTest {
 
 		Product product = new Product();
 
+		Catalog catalog = new Catalog();
+
+		catalog.setExternalReferenceCode(_CATALOG_EXTERNAL_REFERENCE_CODE);
+
 		Category category = new Category();
 
 		category.setExternalReferenceCode(categoryExternalReferenceCode);
@@ -782,6 +941,7 @@ public class EntitlementDefinitionServiceTest {
 			ProductSpecificationConstants.KEY_PRICE_MODEL);
 		productSpecification.setValue(Map.of("en_US", priceModel));
 
+		product.setCatalog(catalog);
 		product.setCategories(new Category[] {category});
 		product.setName(Map.of("en_US", name));
 		product.setProductSpecifications(
@@ -886,7 +1046,36 @@ public class EntitlementDefinitionServiceTest {
 		);
 	}
 
+	private void _setUpSku(
+			String catalogExternalReferenceCode,
+			String skuExternalReferenceCode)
+		throws Exception {
+
+		Catalog catalog = new Catalog();
+
+		catalog.setExternalReferenceCode(catalogExternalReferenceCode);
+
+		Product product = new Product();
+
+		product.setCatalog(catalog);
+
+		Mockito.when(
+			_commerceProductService.fetchProduct(_C_PRODUCT_ID)
+		).thenReturn(
+			product
+		);
+
+		Mockito.when(
+			_commerceSkuService.fetchProductId(skuExternalReferenceCode)
+		).thenReturn(
+			_C_PRODUCT_ID
+		);
+	}
+
 	private static final long _C_PRODUCT_ID = 3000L;
+
+	private static final String _CATALOG_EXTERNAL_REFERENCE_CODE =
+		"PUBLISHER_CATALOG";
 
 	private final CommerceProductService _commerceProductService = Mockito.mock(
 		CommerceProductService.class);
