@@ -5,9 +5,12 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.one.constants.CommerceOrderConstants;
+import com.liferay.one.exception.AccountExternalReferenceCodeException;
 import com.liferay.one.permission.CommerceOrderPermission;
+import com.liferay.one.service.AccountService;
 import com.liferay.one.service.AnalyticsCloudService;
 import com.liferay.one.service.CommerceOrderService;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -39,6 +42,9 @@ public class LiferayDataPlatformRestControllerTest {
 		_liferayDataPlatformRestController =
 			new LiferayDataPlatformRestController();
 
+		ReflectionTestUtils.setField(
+			_liferayDataPlatformRestController, "_accountService",
+			_accountService);
 		ReflectionTestUtils.setField(
 			_liferayDataPlatformRestController, "_analyticsCloudService",
 			_analyticsCloudService);
@@ -128,6 +134,37 @@ public class LiferayDataPlatformRestControllerTest {
 			Mockito.eq(CommerceOrderConstants.ORDER_STATUS_COMPLETED),
 			Mockito.eq(CommerceOrderConstants.ORDER_PAYMENT_STATUS_COMPLETED)
 		);
+	}
+
+	@Test
+	public void testPostProvisioningOrderRejectsAccountWithChangedExternalReferenceCode()
+		throws Exception {
+
+		_setUpOrder(_createOrder(null));
+
+		Account account = new Account();
+
+		Mockito.when(
+			_accountService.fetchAccountByExternalReferenceCode(
+				_ACCOUNT_EXTERNAL_REFERENCE_CODE)
+		).thenReturn(
+			account
+		);
+
+		Mockito.doThrow(
+			new AccountExternalReferenceCodeException("Changed")
+		).when(
+			_accountService
+		).checkExternalReferenceCode(
+			account
+		);
+
+		Assertions.assertThrows(
+			AccountExternalReferenceCodeException.class,
+			() -> _liferayDataPlatformRestController.postProvisioningOrder(
+				_jwt, _ORDER_ID));
+
+		Mockito.verifyNoInteractions(_analyticsCloudService);
 	}
 
 	@Test
@@ -299,6 +336,8 @@ public class LiferayDataPlatformRestControllerTest {
 
 	private static final String _WORKSPACE_NAME = "Acme Workspace";
 
+	private final AccountService _accountService = Mockito.mock(
+		AccountService.class);
 	private final AnalyticsCloudService _analyticsCloudService = Mockito.mock(
 		AnalyticsCloudService.class);
 	private final CommerceOrderPermission _commerceOrderPermission =

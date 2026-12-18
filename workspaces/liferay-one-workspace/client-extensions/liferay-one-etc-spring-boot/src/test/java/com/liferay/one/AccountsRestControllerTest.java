@@ -1458,6 +1458,7 @@ public class AccountsRestControllerTest {
 		Assertions.assertEquals(1, customFields.length);
 		Assertions.assertEquals("contactEmail", customFields[0].getName());
 
+		Assertions.assertNotNull(capturedAccount.getExternalReferenceCode());
 		Assertions.assertEquals("Acme", capturedAccount.getName());
 		Assertions.assertNull(capturedAccount.getOrganizationIds());
 		Assertions.assertNull(capturedAccount.getParentAccountId());

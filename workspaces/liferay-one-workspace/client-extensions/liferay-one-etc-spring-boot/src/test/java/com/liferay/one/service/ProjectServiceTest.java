@@ -5,6 +5,7 @@
 
 package com.liferay.one.service;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.one.model.Project;
 import com.liferay.one.salesforce.model.SalesforceProject;
 
@@ -320,6 +321,38 @@ public class ProjectServiceTest {
 		Assertions.assertEquals(
 			List.of("PATCH /o/c/projects/by-external-reference-code/PRJ-1"),
 			_testProjectService.requests);
+	}
+
+	@Test
+	public void testUpsertProjectSkipsAccountWithChangedExternalReferenceCode()
+		throws Exception {
+
+		Account account = new Account();
+
+		Mockito.when(
+			_accountService.fetchAccountByExternalReferenceCode("ACCNT-1")
+		).thenReturn(
+			account
+		);
+
+		Mockito.when(
+			_accountService.hasChangedExternalReferenceCode(account)
+		).thenReturn(
+			true
+		);
+
+		Assertions.assertFalse(
+			_testProjectService.upsertProject(
+				"ACCNT-1", null,
+				new SalesforceProject(
+					new JSONObject(
+					).put(
+						"Id", "PRJ-1"
+					).put(
+						"Name", "Project 1"
+					))));
+
+		Assertions.assertTrue(_testProjectService.requests.isEmpty());
 	}
 
 	@Test

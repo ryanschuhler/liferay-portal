@@ -577,6 +577,12 @@ public class SalesforceSyncServiceTest {
 
 		Mockito.verify(
 			_accountService
+		).checkExternalReferenceCode(
+			account
+		);
+
+		Mockito.verify(
+			_accountService
 		).getAccount(
 			"0015g00000ABCDE"
 		);

@@ -1742,6 +1742,30 @@ public class ContractServiceTest {
 	}
 
 	@Test
+	public void testUpsertContractSkipsAccountWithChangedExternalReferenceCode()
+		throws Exception {
+
+		Account account = new Account();
+
+		Mockito.when(
+			_accountService.fetchAccountByExternalReferenceCode("ACCNT-1")
+		).thenReturn(
+			account
+		);
+
+		Mockito.when(
+			_accountService.hasChangedExternalReferenceCode(account)
+		).thenReturn(
+			true
+		);
+
+		_testContractService.upsertContract(
+			"create", _createSalesforceContract());
+
+		Assertions.assertTrue(_testContractService.requests.isEmpty());
+	}
+
+	@Test
 	public void testUpsertContractSkipsContractWithoutAccount()
 		throws Exception {
 

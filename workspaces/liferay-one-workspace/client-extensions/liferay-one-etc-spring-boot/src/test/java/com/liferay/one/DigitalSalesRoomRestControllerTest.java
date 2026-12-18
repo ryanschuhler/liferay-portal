@@ -10,6 +10,7 @@ import com.liferay.one.constants.CommerceOrderConstants;
 import com.liferay.one.model.Environment;
 import com.liferay.one.permission.CommerceOrderPermission;
 import com.liferay.one.permission.ProjectPermission;
+import com.liferay.one.service.AccountService;
 import com.liferay.one.service.AnalyticsCloudService;
 import com.liferay.one.service.CommerceOrderService;
 import com.liferay.one.service.EnvironmentService;
@@ -58,6 +59,9 @@ public class DigitalSalesRoomRestControllerTest {
 			)
 		);
 
+		ReflectionTestUtils.setField(
+			_digitalSalesRoomRestController, "_accountService",
+			_accountService);
 		ReflectionTestUtils.setField(
 			_digitalSalesRoomRestController, "_analyticsCloudService",
 			_analyticsCloudService);
@@ -515,6 +519,8 @@ public class DigitalSalesRoomRestControllerTest {
 
 	private static final String _PROJECT_EXTERNAL_REFERENCE_CODE = "PRJCT-1";
 
+	private final AccountService _accountService = Mockito.mock(
+		AccountService.class);
 	private AnalyticsCloudService _analyticsCloudService;
 	private final CommerceOrderPermission _commerceOrderPermission =
 		Mockito.mock(CommerceOrderPermission.class);
