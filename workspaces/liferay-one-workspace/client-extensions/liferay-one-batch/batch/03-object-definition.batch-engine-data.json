@@ -2987,6 +2987,24 @@
 				{
 					"DBType": "String",
 					"businessType": "Text",
+					"externalReferenceCode": "C_ENTITLEMENT_DEFINITION_SKU_CATALOG_EXTERNAL_REFERENCE_CODE",
+					"indexed": true,
+					"indexedAsKeyword": true,
+					"indexedLanguageId": "",
+					"label": {
+						"en_US": "Catalog External Reference Code"
+					},
+					"name": "catalogExternalReferenceCode",
+					"objectFieldSettings": [
+					],
+					"required": false,
+					"state": false,
+					"system": false,
+					"type": "String"
+				},
+				{
+					"DBType": "String",
+					"businessType": "Text",
 					"externalReferenceCode": "C_ENTITLEMENT_DEFINITION_SKU_SKU_EXTERNAL_REFERENCE_CODE",
 					"indexed": true,
 					"indexedAsKeyword": true,

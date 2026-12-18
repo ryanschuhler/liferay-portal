@@ -5,8 +5,10 @@
 
 package com.liferay.one.service;
 
+import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Catalog;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Sku;
+import com.liferay.one.constants.CommerceCatalogConstants;
 import com.liferay.one.constants.ProductSpecificationConstants;
 import com.liferay.one.constants.SkuOptionConstants;
 import com.liferay.one.constants.TaxonomyCategoryConstants;
@@ -20,6 +22,7 @@ import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -78,13 +81,26 @@ public class EntitlementDefinitionService extends OneBaseService {
 			return;
 		}
 
+		String catalogExternalReferenceCode = _getCatalogExternalReferenceCode(
+			product);
+
+		if (Validator.isNull(catalogExternalReferenceCode)) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					"Unable to find the catalog of product " + cProductId);
+			}
+
+			return;
+		}
+
 		for (Sku sku : _commerceSkuService.getSkus(cProductId)) {
 			if (!CommerceSkuUtil.hasLicenseUsageTypeOption(sku)) {
 				continue;
 			}
 
 			try {
-				_syncEntitlementDefinition(productName, sku);
+				_syncEntitlementDefinition(
+					catalogExternalReferenceCode, productName, sku);
 			}
 			catch (Exception exception) {
 				_log.error(
@@ -99,12 +115,28 @@ public class EntitlementDefinitionService extends OneBaseService {
 			Map<String, String> productOptions, String skuExternalReferenceCode)
 		throws Exception {
 
+		String catalogExternalReferenceCode =
+			_fetchCatalogExternalReferenceCode(skuExternalReferenceCode);
+
+		if (catalogExternalReferenceCode == null) {
+			return Collections.emptyList();
+		}
+
+		Map<String, String>
+			entitlementDefinitionSkuCatalogExternalReferenceCodes =
+				_getEntitlementDefinitionSkuCatalogExternalReferenceCodes(
+					skuExternalReferenceCode);
+
 		List<EntitlementDefinition> entitlementDefinitions =
 			getSkuEntitlementDefinitions(skuExternalReferenceCode);
 
 		entitlementDefinitions.removeIf(
 			entitlementDefinition ->
 				!entitlementDefinition.isActive() ||
+				!_isCatalogExternalReferenceCode(
+					catalogExternalReferenceCode,
+					entitlementDefinitionSkuCatalogExternalReferenceCodes.get(
+						entitlementDefinition.getExternalReferenceCode())) ||
 				!_matches(
 					entitlementDefinition.getProductOptions(), productOptions));
 
@@ -185,9 +217,21 @@ public class EntitlementDefinitionService extends OneBaseService {
 		}
 	}
 
-	private void _addEntitlementDefinition(
+	private boolean _addEntitlementDefinition(
 			String name, String skuExternalReferenceCode, boolean trial)
 		throws Exception {
+
+		if (fetchEntitlementDefinition(skuExternalReferenceCode) != null) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Skipping SKU ", skuExternalReferenceCode,
+						" because another entitlement definition already has ",
+						"its external reference code"));
+			}
+
+			return false;
+		}
 
 		JSONObject entitlementDefinitionJSONObject = new JSONObject(
 		).put(
@@ -223,14 +267,19 @@ public class EntitlementDefinitionService extends OneBaseService {
 					"Generated the entitlement definition \"", name,
 					"\" for SKU ", skuExternalReferenceCode));
 		}
+
+		return true;
 	}
 
 	private void _addEntitlementDefinitionSku(
+			String catalogExternalReferenceCode,
 			String entitlementDefinitionExternalReferenceCode,
 			String skuExternalReferenceCode)
 		throws Exception {
 
 		JSONObject jsonObject = new JSONObject(
+		).put(
+			"catalogExternalReferenceCode", catalogExternalReferenceCode
 		).put(
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC",
 			entitlementDefinitionExternalReferenceCode
@@ -319,6 +368,83 @@ public class EntitlementDefinitionService extends OneBaseService {
 		}
 	}
 
+	private String _fetchCatalogExternalReferenceCode(
+			String skuExternalReferenceCode)
+		throws Exception {
+
+		if (Validator.isNull(skuExternalReferenceCode)) {
+			return null;
+		}
+
+		Long productId = _commerceSkuService.fetchProductId(
+			skuExternalReferenceCode);
+
+		if (productId == null) {
+			return null;
+		}
+
+		Product product = _commerceProductService.fetchProduct(productId);
+
+		if (product == null) {
+			return null;
+		}
+
+		return _getCatalogExternalReferenceCode(product);
+	}
+
+	private String _getCatalogExternalReferenceCode(Product product) {
+		Catalog catalog = product.getCatalog();
+
+		if (catalog == null) {
+			return null;
+		}
+
+		return catalog.getExternalReferenceCode();
+	}
+
+	private Map<String, String>
+			_getEntitlementDefinitionSkuCatalogExternalReferenceCodes(
+				String skuExternalReferenceCode)
+		throws Exception {
+
+		Map<String, String> catalogExternalReferenceCodes = new HashMap<>();
+
+		for (JSONObject jsonObject :
+				getAllItems(
+					"/o/c/entitlementdefinitionskus",
+					"skuExternalReferenceCode eq '" +
+						escapeODataString(skuExternalReferenceCode) + "'",
+					jsonObject -> jsonObject)) {
+
+			catalogExternalReferenceCodes.putIfAbsent(
+				jsonObject.optString(
+					"r_entitlementDefinitionToSku_c_entitlementDefinitionERC"),
+				jsonObject.optString("catalogExternalReferenceCode"));
+		}
+
+		return catalogExternalReferenceCodes;
+	}
+
+	private boolean _isCatalogExternalReferenceCode(
+		String catalogExternalReferenceCode,
+		String entitlementDefinitionSkuCatalogExternalReferenceCode) {
+
+		if (entitlementDefinitionSkuCatalogExternalReferenceCode == null) {
+			return false;
+		}
+
+		if (Validator.isNull(
+				entitlementDefinitionSkuCatalogExternalReferenceCode)) {
+
+			entitlementDefinitionSkuCatalogExternalReferenceCode =
+				CommerceCatalogConstants.
+					EXTERNAL_REFERENCE_CODE_LIFERAY_INC_CATALOG;
+		}
+
+		return entitlementDefinitionSkuCatalogExternalReferenceCode.equals(
+			catalogExternalReferenceCode);
+	}
+
 	private boolean _isPaidApp(Product product) {
 		List<String> categoryExternalReferenceCodes =
 			CommerceProductUtil.getCategoryExternalReferenceCodes(product);
@@ -377,7 +503,8 @@ public class EntitlementDefinitionService extends OneBaseService {
 			).toUri());
 	}
 
-	private void _syncEntitlementDefinition(String productName, Sku sku)
+	private void _syncEntitlementDefinition(
+			String catalogExternalReferenceCode, String productName, Sku sku)
 		throws Exception {
 
 		String skuExternalReferenceCode = sku.getExternalReferenceCode();
@@ -424,14 +551,43 @@ public class EntitlementDefinitionService extends OneBaseService {
 				return;
 			}
 
-			_addEntitlementDefinition(name, skuExternalReferenceCode, trial);
-			_addEntitlementDefinitionSku(
-				skuExternalReferenceCode, skuExternalReferenceCode);
+			if (_addEntitlementDefinition(
+					name, skuExternalReferenceCode, trial)) {
+
+				_addEntitlementDefinitionSku(
+					catalogExternalReferenceCode, skuExternalReferenceCode,
+					skuExternalReferenceCode);
+			}
+
+			return;
+		}
+
+		String entitlementDefinitionSkuCatalogExternalReferenceCode =
+			_getEntitlementDefinitionSkuCatalogExternalReferenceCodes(
+				skuExternalReferenceCode
+			).get(
+				skuExternalReferenceCode
+			);
+
+		if (Validator.isNotNull(
+				entitlementDefinitionSkuCatalogExternalReferenceCode) &&
+			!entitlementDefinitionSkuCatalogExternalReferenceCode.equals(
+				catalogExternalReferenceCode)) {
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Skipping SKU ", skuExternalReferenceCode,
+						" because its entitlement definition belongs to ",
+						"catalog ",
+						entitlementDefinitionSkuCatalogExternalReferenceCode));
+			}
 
 			return;
 		}
 
 		_addEntitlementDefinitionSku(
+			catalogExternalReferenceCode,
 			generatedEntitlementDefinition.getExternalReferenceCode(),
 			skuExternalReferenceCode);
 

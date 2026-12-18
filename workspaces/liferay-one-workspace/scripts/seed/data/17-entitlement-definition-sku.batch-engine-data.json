@@ -11,16 +11,19 @@
 	},
 	"items": [
 		{
+			"catalogExternalReferenceCode": "a1fcb2bc-7571-0ebe-4722-3547f58689ac",
 			"externalReferenceCode": "C_ENT_DEF_AI_BLOG_WORKSPACE_450b1d15-46c1-4fbc-3625-e68e6ca78c51",
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC": "C_ENT_DEF_AI_BLOG_WORKSPACE",
 			"skuExternalReferenceCode": "450b1d15-46c1-4fbc-3625-e68e6ca78c51"
 		},
 		{
+			"catalogExternalReferenceCode": "a1fcb2bc-7571-0ebe-4722-3547f58689ac",
 			"externalReferenceCode": "C_ENT_DEF_BATCH_CX_GENERATOR_33c2caab-b935-e7b8-71a2-2ce2e9bd2350",
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC": "C_ENT_DEF_BATCH_CX_GENERATOR",
 			"skuExternalReferenceCode": "33c2caab-b935-e7b8-71a2-2ce2e9bd2350"
 		},
 		{
+			"catalogExternalReferenceCode": "a1fcb2bc-7571-0ebe-4722-3547f58689ac",
 			"externalReferenceCode": "C_ENT_DEF_COLLECTION_GRID_12aafef6-bede-31dc-90a7-22a9d04a73e9",
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC": "C_ENT_DEF_COLLECTION_GRID",
 			"skuExternalReferenceCode": "12aafef6-bede-31dc-90a7-22a9d04a73e9"
@@ -131,6 +134,7 @@
 			"skuExternalReferenceCode": "marketplace-product-32654011-default"
 		},
 		{
+			"catalogExternalReferenceCode": "a1fcb2bc-7571-0ebe-4722-3547f58689ac",
 			"externalReferenceCode": "C_ENT_DEF_EMAIL_MFA_523bb257-36fb-d32d-4956-ae84a49bf8a9",
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC": "C_ENT_DEF_EMAIL_MFA",
 			"skuExternalReferenceCode": "523bb257-36fb-d32d-4956-ae84a49bf8a9"
@@ -171,6 +175,7 @@
 			"skuExternalReferenceCode": "403e04e1-1b1b-87bc-f368-50c8ed15d05e"
 		},
 		{
+			"catalogExternalReferenceCode": "a1fcb2bc-7571-0ebe-4722-3547f58689ac",
 			"externalReferenceCode": "C_ENT_DEF_STICKY_NOTES_66bca28c-9e2e-60ce-b120-e96eb857527d",
 			"r_entitlementDefinitionToSku_c_entitlementDefinitionERC": "C_ENT_DEF_STICKY_NOTES",
 			"skuExternalReferenceCode": "66bca28c-9e2e-60ce-b120-e96eb857527d"
