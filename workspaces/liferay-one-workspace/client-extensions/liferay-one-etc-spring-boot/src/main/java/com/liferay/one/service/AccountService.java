@@ -16,13 +16,16 @@ import com.liferay.headless.admin.user.client.dto.v1_0.UserAccount;
 import com.liferay.headless.admin.user.client.dto.v1_0.WebUrl;
 import com.liferay.headless.admin.user.client.problem.Problem;
 import com.liferay.headless.admin.user.client.resource.v1_0.AccountResource;
+import com.liferay.one.exception.AccountExternalReferenceCodeException;
 import com.liferay.one.exception.DuplicateAccountException;
 import com.liferay.one.exception.NoSuchAccountException;
 import com.liferay.one.salesforce.model.SalesforceAccount;
+import com.liferay.one.util.CustomFieldUtil;
 import com.liferay.one.util.KeyedLock;
 import com.liferay.one.util.UserAgentUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -47,6 +50,12 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class AccountService extends OneBaseService {
 
 	public Account addAccount(Account account) throws Exception {
+		if (Validator.isNotNull(account.getExternalReferenceCode())) {
+			_addCustomField(
+				account, _CUSTOM_FIELD_NAME_ASSIGNED_EXTERNAL_REFERENCE_CODE,
+				account.getExternalReferenceCode());
+		}
+
 		return _keyedLock.withLock(
 			account.getName(),
 			() -> {
@@ -208,6 +217,18 @@ public class AccountService extends OneBaseService {
 			organizationId, new Long[] {accountId});
 	}
 
+	public void checkExternalReferenceCode(Account account)
+		throws AccountExternalReferenceCodeException {
+
+		if (hasChangedExternalReferenceCode(account)) {
+			throw new AccountExternalReferenceCodeException(
+				StringBundler.concat(
+					"Liferay One did not assign account ", account.getId(),
+					" external reference code ",
+					account.getExternalReferenceCode()));
+		}
+	}
+
 	public Account fetchAccount(long accountId) throws Exception {
 		AccountResource accountResource = AccountResource.builder(
 		).endpoint(
@@ -308,6 +329,19 @@ public class AccountService extends OneBaseService {
 		throws Exception {
 
 		return _getAccountByExternalReferenceCode(externalReferenceCode, jwt);
+	}
+
+	public boolean hasChangedExternalReferenceCode(Account account) {
+		String assignedExternalReferenceCode = CustomFieldUtil.getString(
+			account.getCustomFields(),
+			_CUSTOM_FIELD_NAME_ASSIGNED_EXTERNAL_REFERENCE_CODE);
+
+		if (assignedExternalReferenceCode == null) {
+			return false;
+		}
+
+		return !Objects.equals(
+			assignedExternalReferenceCode, account.getExternalReferenceCode());
 	}
 
 	public boolean hasDuplicateAccountName(
@@ -433,6 +467,19 @@ public class AccountService extends OneBaseService {
 		_upsertAccount(salesforceAccount);
 	}
 
+	private void _addCustomField(Account account, String name, Object value) {
+		CustomField[] customFields = account.getCustomFields();
+		CustomField customField = _toCustomField(name, value);
+
+		if (customFields == null) {
+			account.setCustomFields(() -> new CustomField[] {customField});
+		}
+		else {
+			account.setCustomFields(
+				() -> ArrayUtil.append(customFields, customField));
+		}
+	}
+
 	private AccountResource _buildAccountResource(Jwt jwt) {
 		return AccountResource.builder(
 		).endpoint(
@@ -552,9 +599,17 @@ public class AccountService extends OneBaseService {
 	}
 
 	private void _setCustomFields(
-		Account account, SalesforceAccount salesforceAccount) {
+		Account account, Account existingAccount,
+		SalesforceAccount salesforceAccount) {
 
 		List<CustomField> customFields = new ArrayList<>();
+
+		if (existingAccount == null) {
+			customFields.add(
+				_toCustomField(
+					_CUSTOM_FIELD_NAME_ASSIGNED_EXTERNAL_REFERENCE_CODE,
+					salesforceAccount.getId()));
+		}
 
 		if (Validator.isNotNull(salesforceAccount.getAccountTier())) {
 			customFields.add(
@@ -681,82 +736,89 @@ public class AccountService extends OneBaseService {
 
 	private Account _upsertAccount(
 			AccountResource accountResource, Account account,
-			String externalReferenceCode)
+			Account existingAccount)
 		throws Exception {
 
-		try {
-			accountResource.patchAccountByExternalReferenceCode(
-				externalReferenceCode, account);
-
-			return null;
+		if (existingAccount == null) {
+			return accountResource.postAccount(account);
 		}
-		catch (Problem.ProblemException problemException) {
-			Problem problem = problemException.getProblem();
 
-			if ((problem != null) && isNotFound(problem.getStatus())) {
-				return accountResource.putAccountByExternalReferenceCode(
-					externalReferenceCode, account);
-			}
+		accountResource.patchAccount(existingAccount.getId(), account);
 
-			throw problemException;
-		}
+		return null;
 	}
 
 	private Account _upsertAccount(SalesforceAccount salesforceAccount)
 		throws Exception {
 
-		AccountResource accountResource = AccountResource.builder(
-		).endpoint(
-			getDXPEndpointAddress(), lxcDXPServerProtocol
-		).header(
-			HttpHeaders.AUTHORIZATION, getAuthorization()
-		).header(
-			HttpHeaders.USER_AGENT,
-			UserAgentUtil.getUserAgent(AccountResource.class)
-		).build();
+		return _salesforceAccountKeyedLock.withLock(
+			salesforceAccount.getId(),
+			() -> {
+				Account existingAccount = fetchAccountByExternalReferenceCode(
+					salesforceAccount.getId());
 
-		Account account = new Account();
+				if (existingAccount != null) {
+					checkExternalReferenceCode(existingAccount);
+				}
 
-		account.setExternalReferenceCode(salesforceAccount::getId);
-		account.setStatus(() -> WorkflowConstants.STATUS_APPROVED);
-		account.setType(() -> Account.Type.BUSINESS);
+				AccountResource accountResource = AccountResource.builder(
+				).endpoint(
+					getDXPEndpointAddress(), lxcDXPServerProtocol
+				).header(
+					HttpHeaders.AUTHORIZATION, getAuthorization()
+				).header(
+					HttpHeaders.USER_AGENT,
+					UserAgentUtil.getUserAgent(AccountResource.class)
+				).build();
 
-		if (Validator.isNotNull(salesforceAccount.getName())) {
-			account.setName(salesforceAccount::getName);
-		}
+				Account account = new Account();
 
-		if (Validator.isNotNull(salesforceAccount.getDescription())) {
-			account.setDescription(salesforceAccount::getDescription);
-		}
+				account.setExternalReferenceCode(salesforceAccount::getId);
+				account.setStatus(() -> WorkflowConstants.STATUS_APPROVED);
+				account.setType(() -> Account.Type.BUSINESS);
 
-		_setAccountContactInformation(account, salesforceAccount);
+				if (Validator.isNotNull(salesforceAccount.getName())) {
+					account.setName(salesforceAccount::getName);
+				}
 
-		_setCustomFields(account, salesforceAccount);
+				if (Validator.isNotNull(salesforceAccount.getDescription())) {
+					account.setDescription(salesforceAccount::getDescription);
+				}
 
-		_setPostalAddresses(account, salesforceAccount);
+				_setAccountContactInformation(account, salesforceAccount);
 
-		try {
-			return _upsertAccount(
-				accountResource, account, salesforceAccount.getId());
-		}
-		catch (Problem.ProblemException problemException) {
-			Problem problem = problemException.getProblem();
+				_setCustomFields(account, existingAccount, salesforceAccount);
 
-			if ((problem == null) ||
-				!Objects.equals(problem.getTitle(), "The web URL is invalid")) {
+				_setPostalAddresses(account, salesforceAccount);
 
-				throw problemException;
-			}
+				try {
+					return _upsertAccount(
+						accountResource, account, existingAccount);
+				}
+				catch (Problem.ProblemException problemException) {
+					Problem problem = problemException.getProblem();
 
-			AccountContactInformation accountContactInformation =
-				account.getAccountContactInformation();
+					if ((problem == null) ||
+						!Objects.equals(
+							problem.getTitle(), "The web URL is invalid")) {
 
-			accountContactInformation.setWebUrls(() -> null);
+						throw problemException;
+					}
 
-			return _upsertAccount(
-				accountResource, account, salesforceAccount.getId());
-		}
+					AccountContactInformation accountContactInformation =
+						account.getAccountContactInformation();
+
+					accountContactInformation.setWebUrls(() -> null);
+
+					return _upsertAccount(
+						accountResource, account, existingAccount);
+				}
+			});
 	}
+
+	private static final String
+		_CUSTOM_FIELD_NAME_ASSIGNED_EXTERNAL_REFERENCE_CODE =
+			"assignedExternalReferenceCode";
 
 	private static final int _MAX_CITY_LENGTH = 75;
 
@@ -764,6 +826,8 @@ public class AccountService extends OneBaseService {
 
 	@Autowired
 	private KeyedLock _keyedLock;
+
+	private final KeyedLock _salesforceAccountKeyedLock = new KeyedLock();
 
 	@Autowired
 	private UserAccountService _userAccountService;

@@ -81,6 +81,19 @@
 	{
 		"dataType": 15,
 		"modelResource": "com.liferay.account.model.AccountEntry",
+		"name": "assignedExternalReferenceCode",
+		"properties": {
+			"hidden": false,
+			"indexType": 0,
+			"localizeField": false,
+			"localizeFieldName": true,
+			"secret": false,
+			"visibleWithUpdatePermission": false
+		}
+	},
+	{
+		"dataType": 15,
+		"modelResource": "com.liferay.account.model.AccountEntry",
 		"name": "contactEmail",
 		"properties": {
 			"hidden": false,

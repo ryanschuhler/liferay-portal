@@ -5,12 +5,14 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.one.constants.CommerceOrderConstants;
 import com.liferay.one.constants.EnvironmentConstants;
 import com.liferay.one.model.Environment;
 import com.liferay.one.permission.CommerceOrderPermission;
 import com.liferay.one.permission.ProjectPermission;
+import com.liferay.one.service.AccountService;
 import com.liferay.one.service.AnalyticsCloudService;
 import com.liferay.one.service.CommerceOrderService;
 import com.liferay.one.service.EnvironmentService;
@@ -158,6 +160,13 @@ public class DigitalSalesRoomRestController extends OneBaseRestController {
 					"field"));
 		}
 
+		Account account = _accountService.fetchAccountByExternalReferenceCode(
+			order.getAccountExternalReferenceCode());
+
+		if (account != null) {
+			_accountService.checkExternalReferenceCode(account);
+		}
+
 		if (order.getOrderStatus() ==
 				CommerceOrderConstants.ORDER_STATUS_OPEN) {
 
@@ -268,6 +277,9 @@ public class DigitalSalesRoomRestController extends OneBaseRestController {
 
 	private static final Log _log = LogFactory.getLog(
 		DigitalSalesRoomRestController.class);
+
+	@Autowired
+	private AccountService _accountService;
 
 	@Autowired
 	private AnalyticsCloudService _analyticsCloudService;

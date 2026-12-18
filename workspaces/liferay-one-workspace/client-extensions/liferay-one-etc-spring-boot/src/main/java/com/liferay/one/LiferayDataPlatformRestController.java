@@ -5,9 +5,11 @@
 
 package com.liferay.one;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.one.constants.CommerceOrderConstants;
 import com.liferay.one.permission.CommerceOrderPermission;
+import com.liferay.one.service.AccountService;
 import com.liferay.one.service.AnalyticsCloudService;
 import com.liferay.one.service.CommerceOrderService;
 import com.liferay.petra.string.StringBundler;
@@ -103,6 +105,13 @@ public class LiferayDataPlatformRestController extends OneBaseRestController {
 
 		String accountExternalReferenceCode =
 			order.getAccountExternalReferenceCode();
+
+		Account account = _accountService.fetchAccountByExternalReferenceCode(
+			accountExternalReferenceCode);
+
+		if (account != null) {
+			_accountService.checkExternalReferenceCode(account);
+		}
 
 		JSONObject analyticsCloudProjectJSONObject =
 			_analyticsCloudService.getAnalyticsCloudProjectJSONObject(
@@ -240,6 +249,9 @@ public class LiferayDataPlatformRestController extends OneBaseRestController {
 
 	private static final Log _log = LogFactory.getLog(
 		LiferayDataPlatformRestController.class);
+
+	@Autowired
+	private AccountService _accountService;
 
 	@Autowired
 	private AnalyticsCloudService _analyticsCloudService;

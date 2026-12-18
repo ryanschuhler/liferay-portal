@@ -287,6 +287,8 @@ public class SalesforceSyncService extends OneBaseService {
 		Account account = _accountService.getAccount(
 			salesforceRecordComparison.getExternalReferenceCode());
 
+		_accountService.checkExternalReferenceCode(account);
+
 		if (!_isUnchangedInLiferay(
 				SalesforceRecordComparisonUtil.accountFieldNames,
 				_toJSONObject(account), salesforceRecordComparison)) {

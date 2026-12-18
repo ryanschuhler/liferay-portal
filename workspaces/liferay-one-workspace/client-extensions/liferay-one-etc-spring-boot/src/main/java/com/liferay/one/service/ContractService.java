@@ -434,6 +434,22 @@ public class ContractService extends OneBaseService {
 		Account account = _accountService.fetchAccountByExternalReferenceCode(
 			salesforceContract.getAccountId());
 
+		if ((account != null) &&
+			_accountService.hasChangedExternalReferenceCode(account)) {
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to upsert contract ",
+						salesforceContract.getId(),
+						" because Liferay One did not assign account ",
+						account.getId(), " external reference code ",
+						salesforceContract.getAccountId()));
+			}
+
+			return false;
+		}
+
 		if (account != null) {
 			jsonObject.put(
 				"r_accountEntryToContract_accountEntryERC",

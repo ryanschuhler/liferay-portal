@@ -72,6 +72,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.apache.commons.logging.Log;
@@ -502,6 +503,8 @@ public class AccountsRestController extends OneBaseRestController {
 				requestAccount.getCustomFields(),
 				customField -> Objects.equals(
 					customField.getName(), "contactEmail")));
+		account.setExternalReferenceCode(
+			() -> String.valueOf(UUID.randomUUID()));
 		account.setName(requestAccount::getName);
 		account.setPostalAddresses(requestAccount::getPostalAddresses);
 		account.setTaxId(requestAccount::getTaxId);

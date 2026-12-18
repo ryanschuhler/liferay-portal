@@ -5,8 +5,10 @@
 
 package com.liferay.one.service;
 
+import com.liferay.headless.admin.user.client.dto.v1_0.Account;
 import com.liferay.one.model.Project;
 import com.liferay.one.salesforce.model.SalesforceProject;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.net.URI;
@@ -118,6 +120,24 @@ public class ProjectService extends OneBaseService {
 				_log.warn(
 					"Unable to upsert project " + salesforceProject.getId() +
 						" without an ID, name, and account");
+			}
+
+			return false;
+		}
+
+		Account account = _accountService.fetchAccountByExternalReferenceCode(
+			accountEntryERC);
+
+		if ((account != null) &&
+			_accountService.hasChangedExternalReferenceCode(account)) {
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to upsert project ", salesforceProject.getId(),
+						" because Liferay One did not assign account ",
+						account.getId(), " external reference code ",
+						accountEntryERC));
 			}
 
 			return false;
