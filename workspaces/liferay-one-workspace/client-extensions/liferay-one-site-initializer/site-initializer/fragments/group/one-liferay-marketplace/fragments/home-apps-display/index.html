@@ -132,10 +132,10 @@
 				[#assign productImage="/o/" + productImage?keep_after("/o/") /]
 				[/#if]
 
-			<a class="d-flex flex-column mb-0 one-card position-relative product-card text-dark text-decoration-none [#if configuration.cardSize == 'large'] large [/#if] [#if configuration.cardSize == 'medium'] medium [/#if] [#if configuration.cardSize == 'small'] small [/#if]" href="/p/${product.slug}" target="_self">
+			<a class="d-flex flex-column mb-0 one-card position-relative product-card text-dark text-decoration-none [#if configuration.cardSize == 'large'] large [/#if] [#if configuration.cardSize == 'medium'] medium [/#if] [#if configuration.cardSize == 'small'] small [/#if]" href="/p/${htmlUtil.escapeAttribute(product.slug)}" target="_self">
 					<div class="card-image-title-container d-flex">
 						<div class="image-container mr-2 rounded">
-						<img alt="${product.name}" class="app-search-image" draggable="false" height="56" lazy="true" src="${productImage}" width="56" />
+						<img alt="${htmlUtil.escapeAttribute(product.name)}" class="app-search-image" draggable="false" height="56" lazy="true" src="${htmlUtil.escapeAttribute(productImage)}" width="56" />
 						</div>
 
 						<div class="d-flex flex-column w-100">
@@ -148,8 +148,8 @@
 								[#assign badgeType = productType.name?lower_case?replace(" ", "-", "r")?replace("/",
 								"-", "r")]
 
-								<div class="app-type-badge ${badgeType} font-weight-semi-bold">
-									${languageUtil.get(locale, langKey(productType.title), productType.title)}
+								<div class="app-type-badge ${htmlUtil.escapeAttribute(badgeType)} font-weight-semi-bold">
+									${htmlUtil.escape(languageUtil.get(locale, langKey(productType.title), productType.title))}
 								</div>
 								[/#if]
 							</span>
@@ -157,17 +157,17 @@
 							[/#if]
 
 							<div class="app-name font-weight-semi-bold mb-1">
-								${product.name}
+								${htmlUtil.escape(product.name)}
 							</div>
 
 							<div class="catalog-name font-weight-normal mt-0 text-black-50">
-								${getSpecificationValue("developer-name")}
+								${htmlUtil.escape(getSpecificationValue("developer-name"))}
 							</div>
 
 							[#if configuration.cardSize == 'small']
 							<div class="d-flex justify-content-between w-100">
 								<div class="font-weight-semi-bold text-capitalize">
-									${getSpecificationValue("price-model")}
+									${htmlUtil.escape(getSpecificationValue("price-model"))}
 								</div>
 
 								[#if configuration.hideRatingInfo == false]
@@ -194,7 +194,7 @@
 						[#if configuration.cardSize == 'large']
 						<div class="d-flex flex-column">
 							<div class="font-weight-semi-bold mb-3 text-capitalize">
-								${getSpecificationValue("price-model")}
+								${htmlUtil.escape(getSpecificationValue("price-model"))}
 							</div>
 
 							[#if productCategories?has_content]
@@ -214,12 +214,12 @@
 							tagName=stringUtil.shorten(htmlUtil.stripHtml(principalCategoryTitle!""), 100, "...") /]
 
 							<div class="my-1 tags-container">
-							<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${principalCategoryTitle}">
-									${tagName}
+							<span class="font-weight-normal mb-3 mr-3 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(principalCategoryTitle)}">
+									${htmlUtil.escape(tagName)}
 								</span>
 
 								[#if categoriesListSize?has_content && remainingCategoriesText?has_content]
-							<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${remainingCategoriesText?join('\n')}">
+							<span class="font-weight-normal mb-1 product-tag px-2 py-1 rounded text-nowrap" title="${htmlUtil.escapeAttribute(remainingCategoriesText?join('\n'))}">
 									+ ${categoriesListSize}
 								</span>
 								[/#if]

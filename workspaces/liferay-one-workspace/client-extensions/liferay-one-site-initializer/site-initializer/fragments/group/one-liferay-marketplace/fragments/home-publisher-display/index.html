@@ -30,11 +30,11 @@
 						<div>
 							<div class="align-items-center catalog-card-header d-flex">
 								<div class="image-container mr-2 rounded">
-								<img class="catalog-image" height="56" src="${publisher.publisherProfileImageURL!}" width="56" />
+								<img class="catalog-image" height="56" src="${htmlUtil.escapeAttribute(publisher.publisherProfileImageURL!"")}" width="56" />
 								</div>
 
 								<div class="catalog-card-name font-weight-semi-bold mb-1">
-									${publisher.publisherName!}
+									${htmlUtil.escape(publisher.publisherName!"")}
 								</div>
 							</div>
 
