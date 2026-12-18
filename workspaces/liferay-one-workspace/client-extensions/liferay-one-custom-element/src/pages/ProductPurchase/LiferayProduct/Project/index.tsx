@@ -15,6 +15,7 @@ import i18n from '~/i18n';
 import {useProductPurchaseLayoutContext} from '~/pages/ProductPurchase/components/ProductPurchaseLayout/ProductPurchaseLayout';
 import {useAppPurchaseContext} from '~/pages/ProductPurchase/context/AppPurchaseContext';
 import {Liferay} from '~/services/liferay/liferay';
+import escapeHTML from '~/utils/escapeHTML';
 
 import NoProjectAvailable from './NoProjectAvailable/NoProjectAvailable';
 
@@ -80,7 +81,9 @@ const ProjectSelection = () => {
 					__html: DOMPurify.sanitize(
 						i18n.sub('x-available-for-you', [
 							'projects-and-resources',
-							Liferay.ThemeDisplay.getUserEmailAddress(),
+							escapeHTML(
+								Liferay.ThemeDisplay.getUserEmailAddress()
+							),
 						])
 					),
 				}}

@@ -6,6 +6,7 @@
 import i18n from '~/i18n';
 import {Liferay} from '~/services/liferay/liferay';
 import Cloud from '~/services/spring-boot/Cloud';
+import escapeHTML from '~/utils/escapeHTML';
 
 import isEnvironmentAwaitingActivation from './isEnvironmentAwaitingActivation';
 
@@ -32,7 +33,10 @@ async function activateEnvironment(entry: InspectedEntry, hostName: string) {
 		);
 
 		Liferay.Util.openToast({
-			message: i18n.sub('x-was-set-to-active', String(entry.offering)),
+			message: i18n.sub(
+				'x-was-set-to-active',
+				escapeHTML(String(entry.offering))
+			),
 			type: 'success',
 		});
 

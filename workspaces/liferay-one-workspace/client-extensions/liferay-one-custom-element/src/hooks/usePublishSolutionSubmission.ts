@@ -17,6 +17,7 @@ import SolutionPublish, {
 	SolutionConfig,
 } from '~/services/actions/SolutionPublish';
 import {Liferay} from '~/services/liferay/liferay';
+import escapeHTML from '~/utils/escapeHTML';
 
 const usePublishSolutionSubmission = (
 	context: SolutionInitialState,
@@ -59,7 +60,7 @@ const usePublishSolutionSubmission = (
 
 		Liferay.Util.openToast({
 			message: i18n.sub('x-saved-as-a-draft-successfully', [
-				context.profile.name,
+				escapeHTML(context.profile.name),
 			]),
 			type: 'info',
 		});
@@ -71,7 +72,9 @@ const usePublishSolutionSubmission = (
 		await _onSave({isDraft: false});
 
 		Liferay.Util.openToast({
-			message: i18n.sub('solution-x-submitted', [context.profile.name]),
+			message: i18n.sub('solution-x-submitted', [
+				escapeHTML(context.profile.name),
+			]),
 			title: '',
 			type: 'info',
 		});

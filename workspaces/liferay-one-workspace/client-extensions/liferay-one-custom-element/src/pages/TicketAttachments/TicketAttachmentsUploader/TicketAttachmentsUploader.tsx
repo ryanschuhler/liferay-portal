@@ -21,6 +21,7 @@ import useGCSUploadFile from '~/pages/TicketAttachments/hooks/useGCSUploadFile';
 import useGenerateFileMd5 from '~/pages/TicketAttachments/hooks/useGenerateFileMd5';
 import useTicketAttachmentsDelete from '~/pages/TicketAttachments/hooks/useTicketAttachmentsDelete';
 import useTicketAttachmentsInitiateUpload from '~/pages/TicketAttachments/hooks/useTicketAttachmentsInitiateUpload';
+import escapeHTML from '~/utils/escapeHTML';
 import {IUpload} from '~/utils/types';
 
 import './TicketAttachmentsUploader.css';
@@ -236,9 +237,9 @@ const TicketAttachmentsUploader = ({
 								__html: DOMPurify.sanitize(
 									i18n.sub('attach-file-to-ticket-x', [
 										'<a href="' +
-											ticketURL +
+											escapeHTML(ticketURL ?? '') +
 											'">' +
-											ticketId +
+											escapeHTML(ticketId ?? '') +
 											'</a>',
 									])
 								),

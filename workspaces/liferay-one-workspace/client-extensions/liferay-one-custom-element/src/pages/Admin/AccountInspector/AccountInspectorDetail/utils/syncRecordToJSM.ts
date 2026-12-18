@@ -8,6 +8,7 @@ import {Liferay} from '~/services/liferay/liferay';
 import Accounts from '~/services/spring-boot/Accounts';
 import Projects from '~/services/spring-boot/Projects';
 import UserAccounts from '~/services/spring-boot/UserAccounts';
+import escapeHTML from '~/utils/escapeHTML';
 
 import type FetcherError from '~/services/fetcher/FetcherError';
 import type {JSMRecord} from '~/types/accountInspection';
@@ -32,7 +33,7 @@ async function syncRecordToJSM(target: JSMSyncTarget) {
 		await postSyncToJSM(target);
 
 		Liferay.Util.openToast({
-			message: i18n.sub('x-was-synced-to-jsm', target.name),
+			message: i18n.sub('x-was-synced-to-jsm', escapeHTML(target.name)),
 			type: 'success',
 		});
 

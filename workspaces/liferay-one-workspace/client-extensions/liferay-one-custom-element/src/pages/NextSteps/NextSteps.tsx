@@ -24,6 +24,7 @@ import {ONE_TIME_PURCHASES} from '~/pages/MyAccount/Projects/projects';
 import HeadlessAdminUser from '~/services/headless/HeadlessAdminUser';
 import {Liferay} from '~/services/liferay/liferay';
 import CommerceOrders from '~/services/spring-boot/CommerceOrders';
+import escapeHTML from '~/utils/escapeHTML';
 import {getAccountImage} from '~/utils/getAccountImage';
 import {
 	ProductSpecificationKey,
@@ -130,7 +131,7 @@ export function NextStepsBody(props: NextStepsBodyProps) {
 							__html: DOMPurify.sanitize(
 								i18n.sub(
 									'we-were-unable-to-process-the-payment-for-x-please-review-your-payment-details-and-try-again',
-									[productName]
+									[escapeHTML(productName ?? '')]
 								)
 							),
 						}}
@@ -173,7 +174,7 @@ export function NextStepsBody(props: NextStepsBodyProps) {
 								__html: DOMPurify.sanitize(
 									i18n.sub(
 										'thank-you-for-choosing-x-your-purchase-has-been-successfully-processed-to-continue-please-click-the-button-below-to-download-or-install-the-app',
-										[productName]
+										[escapeHTML(productName ?? '')]
 									)
 								),
 							}}

@@ -20,6 +20,7 @@ import ProductPurchaseHeaderCards from '~/pages/ProductPurchase/components/Produ
 import HeadlessAdminUser from '~/services/headless/HeadlessAdminUser';
 import {Liferay} from '~/services/liferay/liferay';
 import CommerceOrders from '~/services/spring-boot/CommerceOrders';
+import escapeHTML from '~/utils/escapeHTML';
 import {PaymentStatus} from '~/utils/orderUtils';
 import {
 	getProductPriceModel,
@@ -120,7 +121,7 @@ const PurchaseCompleted = ({product}: PurchaseCompletedProps) => {
 						__html: DOMPurify.sanitize(
 							i18n.sub(
 								'we-were-unable-to-process-the-payment-for-x-please-review-your-payment-details-and-try-again',
-								[product.name]
+								[escapeHTML(product.name)]
 							)
 						),
 					}}
@@ -202,7 +203,7 @@ const PurchaseCompleted = ({product}: PurchaseCompletedProps) => {
 					__html: DOMPurify.sanitize(
 						i18n.sub(
 							'thank-you-for-choosing-x-your-purchase-has-been-successfully-processed-to-continue-please-click-the-button-below-to-download-or-install-the-app',
-							[product.name]
+							[escapeHTML(product.name)]
 						)
 					),
 				}}

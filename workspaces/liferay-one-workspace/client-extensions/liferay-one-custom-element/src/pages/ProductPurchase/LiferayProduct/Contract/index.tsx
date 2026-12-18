@@ -18,6 +18,7 @@ import {useAppPurchaseContext} from '~/pages/ProductPurchase/context/AppPurchase
 import SearchBuilder from '~/services/fetcher/SearchBuilder';
 import {Liferay} from '~/services/liferay/liferay';
 import {formatTermRange} from '~/utils/dateUtils';
+import escapeHTML from '~/utils/escapeHTML';
 
 import NoContractAvailable from './NoContractAvailable/NoContractAvailable';
 
@@ -107,7 +108,9 @@ const ContractSelection = () => {
 					__html: DOMPurify.sanitize(
 						i18n.sub('x-available-for-you', [
 							'contracts',
-							Liferay.ThemeDisplay.getUserEmailAddress(),
+							escapeHTML(
+								Liferay.ThemeDisplay.getUserEmailAddress()
+							),
 						])
 					),
 				}}

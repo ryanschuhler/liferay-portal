@@ -16,6 +16,7 @@ import i18n from '~/i18n';
 import {PublishMode} from '~/pages/PublisherDashboard/pages/NewAppFlow/constants';
 import AppPublish, {ProductConfig} from '~/services/actions/AppPublish';
 import {Liferay} from '~/services/liferay/liferay';
+import escapeHTML from '~/utils/escapeHTML';
 import {ProductWorkflowStatusCode} from '~/utils/productUtils';
 
 const usePublishAppSubmission = (
@@ -65,7 +66,7 @@ const usePublishAppSubmission = (
 
 		Liferay.Util.openToast({
 			message: i18n.sub('x-saved-as-a-draft-successfully', [
-				context.profile.name,
+				escapeHTML(context.profile.name),
 			]),
 			type: 'info',
 		});
@@ -89,7 +90,9 @@ const usePublishAppSubmission = (
 		catch (error) {}
 
 		Liferay.Util.openToast({
-			message: i18n.sub('app-x-submitted', [context.profile.name]),
+			message: i18n.sub('app-x-submitted', [
+				escapeHTML(context.profile.name),
+			]),
 			title: '',
 			type: 'info',
 		});
