@@ -158,4 +158,34 @@ describe('[HOOK-USEPUBLISHSOLUTIONSUBMISSION] usePublishSolutionSubmission', () 
 		});
 		expect(navigate).toHaveBeenCalledWith('/published-solutions');
 	});
+
+	it('escapes markup in the solution name of the toast messages', async () => {
+		const openToast = vi.spyOn(Liferay.Util, 'openToast');
+		const markupContext = {
+			profile: {name: '<img src=x onerror=alert(1)>'},
+		} as unknown as SolutionInitialState;
+
+		mockUserAccount({name: 'Jane Doe'});
+
+		sync.mockResolvedValue({productId: 1});
+
+		const {result} = renderHook(() =>
+			usePublishSolutionSubmission(markupContext, vi.fn())
+		);
+
+		await result.current.onSave();
+		await result.current.onSaveAsDraft();
+
+		expect(openToast).toHaveBeenNthCalledWith(1, {
+			message:
+				'Solution <b>&lt;img src=x onerror=alert(1)&gt;</b> submitted.',
+			title: '',
+			type: 'info',
+		});
+		expect(openToast).toHaveBeenNthCalledWith(2, {
+			message:
+				'<b>&lt;img src=x onerror=alert(1)&gt;</b> saved as a <b>draft</b> successfully',
+			type: 'info',
+		});
+	});
 });

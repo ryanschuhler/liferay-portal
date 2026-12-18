@@ -40,10 +40,10 @@ vi.mock('~/services/actions/AppPublish', () => ({
 
 const properties = {marketplaceSiteGroupId: '20'};
 
-function appContext(product?: {productStatus: number}) {
+function appContext(product?: {productStatus: number}, name = 'My App') {
 	return {
 		_product: product,
-		profile: {name: 'My App'},
+		profile: {name},
 	} as unknown as NewAppInitialState;
 }
 
@@ -133,6 +133,33 @@ describe('[HOOK-USEPUBLISHAPPSUBMISSION] usePublishAppSubmission', () => {
 			type: 'info',
 		});
 		expect(navigate).toHaveBeenCalledWith('/');
+	});
+
+	it('escapes markup in the app name of the toast messages', async () => {
+		const openToast = vi.spyOn(Liferay.Util, 'openToast');
+
+		sync.mockResolvedValue({productId: 1});
+
+		const {result} = renderHook(() =>
+			usePublishAppSubmission(
+				appContext(undefined, '<img src=x onerror=alert(1)>'),
+				vi.fn()
+			)
+		);
+
+		await result.current.onSave();
+		await result.current.onSaveAsDraft();
+
+		expect(openToast).toHaveBeenNthCalledWith(1, {
+			message: 'App <b>&lt;img src=x onerror=alert(1)&gt;</b> submitted.',
+			title: '',
+			type: 'info',
+		});
+		expect(openToast).toHaveBeenNthCalledWith(2, {
+			message:
+				'<b>&lt;img src=x onerror=alert(1)&gt;</b> saved as a <b>draft</b> successfully',
+			type: 'info',
+		});
 	});
 
 	it('does not navigate when saving a draft fails', async () => {
